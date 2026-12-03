@@ -185,7 +185,7 @@ export default function MovimentacoesPage() {
               </div>
               <div className="space-y-1">
                 <Label>Preço unitário</Label>
-                <Input type="number" step="0.01" {...register("precoUnitario")} />
+                <Input type="number" step="0.0001" {...register("precoUnitario")} />
               </div>
             </div>
             <div className="space-y-1">

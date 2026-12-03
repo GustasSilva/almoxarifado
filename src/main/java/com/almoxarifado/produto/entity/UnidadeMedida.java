@@ -12,5 +12,10 @@ public enum UnidadeMedida {
     CX,
     PC,
     PAR,
-    RL
+    RL,
+    CENTO,
+    MILHEI,
+    JOGO,
+    BARRA,
+    PACOTE
 }

@@ -1,5 +1,6 @@
 package com.almoxarifado.fornecedor.entity;
 
+import com.almoxarifado.shared.endereco.Endereco;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -23,8 +24,11 @@ public class Fornecedor {
     @Column(name = "razao_social", nullable = false, length = 150)
     private String razaoSocial;
 
-    @Column(unique = true, length = 18)
+    @Column(unique = true, length = 14)
     private String cnpj;
+
+    @Column(name = "inscricao_estadual", length = 14)
+    private String inscricaoEstadual;
 
     @Column(length = 100)
     private String contato;
@@ -34,6 +38,9 @@ public class Fornecedor {
 
     @Column(length = 150)
     private String email;
+
+    @Embedded
+    private Endereco endereco;
 
     @Column(nullable = false)
     @Builder.Default

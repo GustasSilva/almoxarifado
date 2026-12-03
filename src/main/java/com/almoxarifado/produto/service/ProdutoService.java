@@ -13,6 +13,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -49,66 +50,63 @@ public class ProdutoService {
 
     @Transactional
     public ProdutoResponse criar(ProdutoRequest request) {
-        if (produtoRepository.existsByCodigo(request.codigo())) {
-            throw new BusinessException("Já existe um produto com o código: " + request.codigo());
-        }
-
-        var produto = Produto.builder()
-                .codigo(request.codigo())
-                .nome(request.nome())
-                .descricao(request.descricao())
-                .unidadeMedida(request.unidadeMedida())
-                .estoqueMinimo(request.estoqueMinimo())
-                .precoCusto(request.precoCusto())
-                .build();
-
-        if (request.categoriaId() != null) {
-            var categoria = categoriaRepository.findById(request.categoriaId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Categoria", request.categoriaId()));
-            produto.setCategoria(categoria);
-        }
-
-        return ProdutoResponse.from(produtoRepository.save(produto));
+        return salvar(new Produto(), request);
     }
 
     @Transactional
     public ProdutoResponse atualizar(Long id, ProdutoRequest request) {
-        var produto = buscarEntidade(id);
+        return salvar(buscarParaAlterar(id), request);
+    }
 
-        if (!produto.getCodigo().equals(request.codigo()) && produtoRepository.existsByCodigo(request.codigo())) {
+    @Transactional
+    public void desativar(Long id) {
+        buscarParaAlterar(id).setAtivo(false);
+    }
+
+    @Transactional
+    public void reativar(Long id) {
+        buscarParaAlterar(id).setAtivo(true);
+    }
+
+    private ProdutoResponse salvar(Produto produto, ProdutoRequest request) {
+        if (!request.codigo().equals(produto.getCodigo()) && produtoRepository.existsByCodigo(request.codigo())) {
             throw new BusinessException("Já existe um produto com o código: " + request.codigo());
+        }
+        if (request.gtin() != null
+                && !request.gtin().equals(produto.getGtin())
+                && produtoRepository.existsByGtin(request.gtin())) {
+            throw new BusinessException("Já existe um produto com o código de barras: " + request.gtin());
+        }
+        if (request.unidadeCompra() == request.unidadeMedida()
+                && request.fatorConversao().compareTo(BigDecimal.ONE) != 0) {
+            throw new BusinessException("Com a mesma unidade de compra e de venda, o fator de conversão deve ser 1.");
         }
 
         produto.setCodigo(request.codigo());
         produto.setNome(request.nome());
         produto.setDescricao(request.descricao());
+        produto.setCategoria(request.categoriaId() == null ? null
+                : categoriaRepository.findById(request.categoriaId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Categoria", request.categoriaId())));
         produto.setUnidadeMedida(request.unidadeMedida());
+        produto.setUnidadeCompra(request.unidadeCompra());
+        produto.setFatorConversao(request.fatorConversao());
         produto.setEstoqueMinimo(request.estoqueMinimo());
         produto.setPrecoCusto(request.precoCusto());
-
-        if (request.categoriaId() != null) {
-            var categoria = categoriaRepository.findById(request.categoriaId())
-                    .orElseThrow(() -> new ResourceNotFoundException("Categoria", request.categoriaId()));
-            produto.setCategoria(categoria);
-        } else {
-            produto.setCategoria(null);
-        }
-
+        produto.setPrecoVenda(request.precoVenda());
+        produto.setNcm(request.ncm());
+        produto.setCest(request.cest());
+        produto.setOrigem(request.origem());
+        produto.setGtin(request.gtin());
+        produto.setSujeitoSt(request.sujeitoSt());
+        produto.setPesoKg(request.pesoKg());
         return ProdutoResponse.from(produtoRepository.save(produto));
     }
 
-    @Transactional
-    public void desativar(Long id) {
-        var produto = buscarEntidade(id);
-        produto.setAtivo(false);
-        produtoRepository.save(produto);
-    }
-
-    @Transactional
-    public void reativar(Long id) {
-        var produto = buscarEntidade(id);
-        produto.setAtivo(true);
-        produtoRepository.save(produto);
+    /** Trava a linha: o UPDATE grava todas as colunas e não pode sobrescrever o saldo de uma movimentação simultânea. */
+    private Produto buscarParaAlterar(Long id) {
+        return produtoRepository.findByIdComLock(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Produto", id));
     }
 
     Produto buscarEntidade(Long id) {

@@ -49,7 +49,7 @@ export default function NotasFiscaisPage() {
     queryFn: () => api.get("/api/produtos?size=200&sort=nome").then((r) => r.data),
   });
 
-  const { register, handleSubmit, control, reset, setValue, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, control, reset, getValues, setValue, formState: { errors } } = useForm<FormData>({
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(schema) as any,
     defaultValues: { tipo: "SAIDA", itens: [{ descricao: "", quantidade: 1, unidadeMedida: "UN", precoUnitario: 0 }] },
@@ -86,7 +86,8 @@ export default function NotasFiscaisPage() {
     if (produto) {
       setValue(`itens.${index}.descricao`, produto.nome);
       setValue(`itens.${index}.unidadeMedida`, produto.unidadeMedida);
-      setValue(`itens.${index}.precoUnitario`, produto.precoCusto);
+      const preco = getValues("tipo") === "SAIDA" ? produto.precoVenda : produto.precoCusto;
+      setValue(`itens.${index}.precoUnitario`, preco ?? 0);
     }
   }
 

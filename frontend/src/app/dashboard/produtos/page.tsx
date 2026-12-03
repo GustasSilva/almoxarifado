@@ -3,31 +3,48 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { mensagemErro } from "@/lib/erro";
+import { formatarMoeda, numeroOuNulo } from "@/lib/formato";
 import { Produto, Categoria, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Campo } from "@/components/cadastro/campo";
 import { Plus, Pencil, Power } from "lucide-react";
 
-const schema = z.object({
-  codigo: z.string().min(1, "Obrigatório"),
-  nome: z.string().min(1, "Obrigatório"),
-  descricao: z.string().optional(),
-  unidadeMedida: z.string().min(1, "Obrigatório"),
-  estoqueMinimo: z.coerce.number().min(0),
-  precoCusto: z.coerce.number().min(0),
-  categoriaId: z.coerce.number().optional().nullable(),
-});
-type FormData = z.infer<typeof schema>;
+type FormData = Omit<Produto, "id" | "categoriaNome" | "estoqueAtual" | "ativo">;
 
-const UNIDADES = ["UN", "KG", "G", "L", "ML", "M", "M2", "M3", "CX", "PC", "PAR", "RL"];
+const UNIDADES = [
+  "UN", "PC", "PAR", "JOGO", "CENTO", "MILHEI", "CX", "PACOTE", "BARRA", "RL", "M", "M2", "M3", "KG", "G", "L", "ML",
+];
+
+/** Tabela de origem da mercadoria da NF-e; a posição é o código. */
+const ORIGENS = [
+  "Nacional",
+  "Estrangeira, importação direta",
+  "Estrangeira, comprada no mercado interno",
+  "Nacional, importação entre 40% e 70%",
+  "Nacional, processo produtivo básico",
+  "Nacional, importação até 40%",
+  "Estrangeira, importação direta, sem similar",
+  "Estrangeira, mercado interno, sem similar",
+  "Nacional, importação acima de 70%",
+];
+
+function paraForm(p?: Produto): FormData {
+  return {
+    codigo: p?.codigo ?? "", nome: p?.nome ?? "", descricao: p?.descricao ?? "",
+    categoriaId: p?.categoriaId ?? null, unidadeMedida: p?.unidadeMedida ?? "UN",
+    unidadeCompra: p?.unidadeCompra ?? "UN", fatorConversao: p?.fatorConversao ?? 1,
+    estoqueMinimo: p?.estoqueMinimo ?? 0, precoCusto: p?.precoCusto ?? null, precoVenda: p?.precoVenda ?? null,
+    ncm: p?.ncm ?? "", cest: p?.cest ?? "", origem: p?.origem ?? 0, gtin: p?.gtin ?? "",
+    sujeitoSt: p?.sujeitoSt ?? false, pesoKg: p?.pesoKg ?? null,
+  };
+}
 
 export default function ProdutosPage() {
   const qc = useQueryClient();
@@ -45,10 +62,7 @@ export default function ProdutosPage() {
     queryFn: () => api.get("/api/categorias").then((r) => r.data),
   });
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    resolver: zodResolver(schema) as any,
-  });
+  const { register, handleSubmit, reset } = useForm<FormData>({ defaultValues: paraForm() });
 
   const save = useMutation({
     mutationFn: (d: FormData) =>
@@ -60,7 +74,7 @@ export default function ProdutosPage() {
       qc.invalidateQueries({ queryKey: ["produtos"] });
       setOpen(false);
     },
-    onError: (e: any) => toast.error(e.response?.data?.detail ?? "Erro ao salvar produto"),
+    onError: (e) => toast.error(mensagemErro(e, "Erro ao salvar produto")),
   });
 
   const toggle = useMutation({
@@ -72,21 +86,12 @@ export default function ProdutosPage() {
       qc.invalidateQueries({ queryKey: ["produtos"] });
       toast.success("Status atualizado!");
     },
+    onError: (e) => toast.error(mensagemErro(e)),
   });
 
-  function openNew() {
-    setEditing(null);
-    reset({ codigo: "", nome: "", descricao: "", unidadeMedida: "UN", estoqueMinimo: 0, precoCusto: 0, categoriaId: null });
-    setOpen(true);
-  }
-
-  function openEdit(p: Produto) {
-    setEditing(p);
-    reset({
-      codigo: p.codigo, nome: p.nome, descricao: p.descricao ?? "",
-      unidadeMedida: p.unidadeMedida, estoqueMinimo: p.estoqueMinimo,
-      precoCusto: p.precoCusto, categoriaId: p.categoriaId ?? null,
-    });
+  function abrir(produto: Produto | null) {
+    setEditing(produto);
+    reset(paraForm(produto ?? undefined));
     setOpen(true);
   }
 
@@ -94,7 +99,7 @@ export default function ProdutosPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">Catálogo de produtos do almoxarifado</p>
-        <Button onClick={openNew} className="bg-blue-700 hover:bg-blue-800">
+        <Button onClick={() => abrir(null)} className="bg-blue-700 hover:bg-blue-800">
           <Plus size={16} className="mr-2" /> Novo produto
         </Button>
       </div>
@@ -110,13 +115,15 @@ export default function ProdutosPage() {
               <TableHead className="text-right">Estoque</TableHead>
               <TableHead className="text-right">Mínimo</TableHead>
               <TableHead className="text-right">Custo</TableHead>
+              <TableHead className="text-right">Venda</TableHead>
+              <TableHead>NCM</TableHead>
               <TableHead>Status</TableHead>
               <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading && (
-              <TableRow><TableCell colSpan={9} className="text-center py-8 text-slate-400">Carregando...</TableCell></TableRow>
+              <TableRow><TableCell colSpan={11} className="text-center py-8 text-slate-400">Carregando...</TableCell></TableRow>
             )}
             {data?.content.map((p) => (
               <TableRow key={p.id}>
@@ -129,8 +136,10 @@ export default function ProdutosPage() {
                 </TableCell>
                 <TableCell className="text-right text-slate-500">{p.estoqueMinimo}</TableCell>
                 <TableCell className="text-right">
-                  R$ {p.precoCusto.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  {formatarMoeda(p.precoCusto)}
                 </TableCell>
+                <TableCell className="text-right">{formatarMoeda(p.precoVenda)}</TableCell>
+                <TableCell className="font-mono text-sm">{p.ncm ?? <span className="text-amber-600">falta</span>}</TableCell>
                 <TableCell>
                   <Badge variant={p.ativo ? "default" : "secondary"}>
                     {p.ativo ? "Ativo" : "Inativo"}
@@ -138,7 +147,7 @@ export default function ProdutosPage() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex gap-1 justify-end">
-                    <Button size="icon" variant="ghost" onClick={() => openEdit(p)}><Pencil size={14} /></Button>
+                    <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => abrir(p)}><Pencil size={14} /></Button>
                     <Button size="icon" variant="ghost" onClick={() => toggle.mutate(p)}>
                       <Power size={14} className={p.ativo ? "text-red-400" : "text-emerald-500"} />
                     </Button>
@@ -159,53 +168,56 @@ export default function ProdutosPage() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-lg">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{editing ? "Editar produto" : "Novo produto"}</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit((d) => save.mutate(d))} className="space-y-4 mt-2">
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>Código</Label>
-                <Input {...register("codigo")} />
-                {errors.codigo && <p className="text-xs text-red-500">{errors.codigo.message}</p>}
-              </div>
-              <div className="space-y-1">
-                <Label>Unidade</Label>
-                <select {...register("unidadeMedida")}>
-                  {UNIDADES.map((u) => <option key={u}>{u}</option>)}
-                </select>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label>Nome</Label>
-              <Input {...register("nome")} />
-              {errors.nome && <p className="text-xs text-red-500">{errors.nome.message}</p>}
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>Categoria</Label>
-                <select {...register("categoriaId")}>
+            <div className="grid grid-cols-6 gap-4">
+              <Campo label="Código" className="col-span-2"><Input required maxLength={50} {...register("codigo")} /></Campo>
+              <Campo label="Nome" className="col-span-4"><Input required maxLength={150} {...register("nome")} /></Campo>
+              <Campo label="Categoria" className="col-span-2">
+                <select {...register("categoriaId", numeroOuNulo)}>
                   <option value="">Sem categoria</option>
                   {categorias.map((c) => (
                     <option key={c.id} value={c.id}>{c.nome}</option>
                   ))}
                 </select>
-              </div>
-              <div className="space-y-1">
-                <Label>Descrição</Label>
-                <Input {...register("descricao")} />
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label>Estoque mínimo</Label>
-                <Input type="number" step="0.001" {...register("estoqueMinimo")} />
-              </div>
-              <div className="space-y-1">
-                <Label>Preço de custo</Label>
-                <Input type="number" step="0.01" {...register("precoCusto")} />
-              </div>
+              </Campo>
+              <Campo label="Descrição" className="col-span-4"><Input maxLength={500} {...register("descricao")} /></Campo>
+              <Campo label="Unidade de venda" className="col-span-2">
+                <select {...register("unidadeMedida")}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</select>
+              </Campo>
+              <Campo label="Unidade de compra" className="col-span-2">
+                <select {...register("unidadeCompra")}>{UNIDADES.map((u) => <option key={u}>{u}</option>)}</select>
+              </Campo>
+              <Campo label="Unidades por compra" className="col-span-2">
+                <Input type="number" min={0.0001} step="0.0001" title="Quantas unidades de venda vêm em uma de compra. Ex.: caixa com 100 = 100" {...register("fatorConversao", numeroOuNulo)} />
+              </Campo>
+              <Campo label="Custo unitário (R$)" className="col-span-2">
+                <Input type="number" min={0} step="0.0001" {...register("precoCusto", numeroOuNulo)} />
+              </Campo>
+              <Campo label="Preço de venda (R$)" className="col-span-2">
+                <Input type="number" min={0} step="0.0001" {...register("precoVenda", numeroOuNulo)} />
+              </Campo>
+              <Campo label="Estoque mínimo" className="col-span-2">
+                <Input type="number" required min={0} step="0.001" {...register("estoqueMinimo", numeroOuNulo)} />
+              </Campo>
+              <Campo label="NCM" className="col-span-2"><Input placeholder="0000.00.00" {...register("ncm")} /></Campo>
+              <Campo label="CEST" className="col-span-2"><Input placeholder="00.000.00" {...register("cest")} /></Campo>
+              <Campo label="Código de barras" className="col-span-2"><Input {...register("gtin")} /></Campo>
+              <Campo label="Origem" className="col-span-4">
+                <select {...register("origem", numeroOuNulo)}>
+                  {ORIGENS.map((o, i) => <option key={i} value={i}>{i} - {o}</option>)}
+                </select>
+              </Campo>
+              <Campo label="Peso (kg)" className="col-span-2">
+                <Input type="number" min={0} step="0.0001" {...register("pesoKg", numeroOuNulo)} />
+              </Campo>
+              <label className="col-span-6 flex items-center gap-2 text-sm">
+                <input type="checkbox" {...register("sujeitoSt")} />
+                Produto com substituição tributária (ST)
+              </label>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>

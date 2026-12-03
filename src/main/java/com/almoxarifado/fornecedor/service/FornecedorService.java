@@ -4,6 +4,8 @@ import com.almoxarifado.fornecedor.dto.FornecedorRequest;
 import com.almoxarifado.fornecedor.dto.FornecedorResponse;
 import com.almoxarifado.fornecedor.entity.Fornecedor;
 import com.almoxarifado.fornecedor.repository.FornecedorRepository;
+import com.almoxarifado.shared.documento.Documento;
+import com.almoxarifado.shared.endereco.EnderecoDto;
 import com.almoxarifado.shared.exception.BusinessException;
 import com.almoxarifado.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -30,33 +32,12 @@ public class FornecedorService {
 
     @Transactional
     public FornecedorResponse criar(FornecedorRequest request) {
-        if (request.cnpj() != null && fornecedorRepository.existsByCnpj(request.cnpj())) {
-            throw new BusinessException("Já existe um fornecedor com o CNPJ: " + request.cnpj());
-        }
-        var fornecedor = Fornecedor.builder()
-                .razaoSocial(request.razaoSocial())
-                .cnpj(request.cnpj())
-                .contato(request.contato())
-                .telefone(request.telefone())
-                .email(request.email())
-                .build();
-        return FornecedorResponse.from(fornecedorRepository.save(fornecedor));
+        return salvar(new Fornecedor(), request);
     }
 
     @Transactional
     public FornecedorResponse atualizar(Long id, FornecedorRequest request) {
-        var fornecedor = buscarEntidade(id);
-        if (request.cnpj() != null
-                && !request.cnpj().equals(fornecedor.getCnpj())
-                && fornecedorRepository.existsByCnpj(request.cnpj())) {
-            throw new BusinessException("Já existe um fornecedor com o CNPJ: " + request.cnpj());
-        }
-        fornecedor.setRazaoSocial(request.razaoSocial());
-        fornecedor.setCnpj(request.cnpj());
-        fornecedor.setContato(request.contato());
-        fornecedor.setTelefone(request.telefone());
-        fornecedor.setEmail(request.email());
-        return FornecedorResponse.from(fornecedorRepository.save(fornecedor));
+        return salvar(buscarEntidade(id), request);
     }
 
     @Transactional
@@ -64,6 +45,22 @@ public class FornecedorService {
         var fornecedor = buscarEntidade(id);
         fornecedor.setAtivo(false);
         fornecedorRepository.save(fornecedor);
+    }
+
+    private FornecedorResponse salvar(Fornecedor fornecedor, FornecedorRequest request) {
+        if (request.cnpj() != null
+                && !request.cnpj().equals(fornecedor.getCnpj())
+                && fornecedorRepository.existsByCnpj(request.cnpj())) {
+            throw new BusinessException("Já existe um fornecedor com o CNPJ: " + Documento.formatar(request.cnpj()));
+        }
+        fornecedor.setRazaoSocial(request.razaoSocial());
+        fornecedor.setCnpj(request.cnpj());
+        fornecedor.setInscricaoEstadual(request.inscricaoEstadual());
+        fornecedor.setContato(request.contato());
+        fornecedor.setTelefone(request.telefone());
+        fornecedor.setEmail(request.email());
+        fornecedor.setEndereco(EnderecoDto.paraEntidade(request.endereco()));
+        return FornecedorResponse.from(fornecedorRepository.save(fornecedor));
     }
 
     private Fornecedor buscarEntidade(Long id) {

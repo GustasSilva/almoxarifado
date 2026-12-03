@@ -45,7 +45,7 @@ public class NotaFiscal {
     @Column(name = "emitente_cnpj", nullable = false, length = 20)
     private String emitenteCnpj;
 
-    @Column(name = "emitente_endereco", nullable = false, length = 255)
+    @Column(name = "emitente_endereco", nullable = false, length = 400)
     private String emitenteEndereco;
 
     @Column(name = "destinatario_nome", nullable = false, length = 150)

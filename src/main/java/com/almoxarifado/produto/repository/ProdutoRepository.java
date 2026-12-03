@@ -14,6 +14,7 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findByAtivoTrue();
     Optional<Produto> findByCodigo(String codigo);
     boolean existsByCodigo(String codigo);
+    boolean existsByGtin(String gtin);
 
     @Query("SELECT p FROM Produto p WHERE p.ativo = true AND p.estoqueAtual < p.estoqueMinimo")
     List<Produto> findAbaixoDoEstoqueMinimo();

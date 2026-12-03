@@ -1,5 +1,6 @@
 package com.almoxarifado.notafiscal.service;
 
+import com.almoxarifado.empresa.service.EmpresaService;
 import com.almoxarifado.movimentacao.dto.MovimentacaoRequest;
 import com.almoxarifado.movimentacao.entity.MotivoMovimentacao;
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
@@ -11,7 +12,7 @@ import com.almoxarifado.notafiscal.entity.NotaFiscal;
 import com.almoxarifado.notafiscal.entity.NotaFiscalItem;
 import com.almoxarifado.notafiscal.repository.NotaFiscalRepository;
 import com.almoxarifado.produto.repository.ProdutoRepository;
-import com.almoxarifado.shared.config.EmpresaProperties;
+import com.almoxarifado.shared.documento.Documento;
 import com.almoxarifado.shared.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -28,18 +29,19 @@ public class NotaFiscalService {
 
     private final NotaFiscalRepository notaFiscalRepository;
     private final ProdutoRepository produtoRepository;
-    private final EmpresaProperties empresaProperties;
+    private final EmpresaService empresaService;
     private final PdfNotaFiscalService pdfService;
     private final MovimentacaoService movimentacaoService;
 
     @Transactional
     public NotaFiscalResponse emitir(NotaFiscalRequest request) {
+        var emitente = empresaService.emitente();
         NotaFiscal nf = NotaFiscal.builder()
                 .numero(proximoNumero())
                 .tipo(request.tipo())
-                .emitenteRazaoSocial(empresaProperties.getRazaoSocial())
-                .emitenteCnpj(empresaProperties.getCnpj())
-                .emitenteEndereco(empresaProperties.getEndereco())
+                .emitenteRazaoSocial(emitente.getRazaoSocial())
+                .emitenteCnpj(Documento.formatar(emitente.getCnpj()))
+                .emitenteEndereco(emitente.getEndereco() != null ? emitente.getEndereco().emUmaLinha() : "")
                 .destinatarioNome(request.destinatarioNome())
                 .destinatarioCnpjCpf(request.destinatarioCnpjCpf())
                 .destinatarioEndereco(request.destinatarioEndereco())

@@ -1,8 +1,12 @@
 package com.almoxarifado.fornecedor.dto;
 
+import com.almoxarifado.shared.documento.Cnpj;
+import com.almoxarifado.shared.documento.Documento;
+import com.almoxarifado.shared.documento.Texto;
+import com.almoxarifado.shared.endereco.EnderecoDto;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 public record FornecedorRequest(
@@ -10,8 +14,11 @@ public record FornecedorRequest(
         @Size(max = 150, message = "Razão social deve ter no máximo 150 caracteres")
         String razaoSocial,
 
-        @Pattern(regexp = "\\d{2}\\.\\d{3}\\.\\d{3}/\\d{4}-\\d{2}", message = "CNPJ inválido. Formato: 00.000.000/0000-00")
+        @Cnpj
         String cnpj,
+
+        @Size(max = 14, message = "Inscrição estadual deve ter no máximo 14 caracteres")
+        String inscricaoEstadual,
 
         @Size(max = 100)
         String contato,
@@ -21,5 +28,16 @@ public record FornecedorRequest(
 
         @Email(message = "E-mail inválido")
         @Size(max = 150)
-        String email
-) {}
+        String email,
+
+        @Valid
+        EnderecoDto endereco
+) {
+    public FornecedorRequest {
+        cnpj = Documento.normalizar(cnpj);
+        inscricaoEstadual = Documento.normalizar(inscricaoEstadual);
+        contato = Texto.vazioParaNulo(contato);
+        telefone = Texto.vazioParaNulo(telefone);
+        email = Texto.vazioParaNulo(email);
+    }
+}

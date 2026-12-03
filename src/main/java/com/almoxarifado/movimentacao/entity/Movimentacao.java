@@ -8,6 +8,7 @@ import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 
 @Entity
@@ -38,7 +39,7 @@ public class Movimentacao {
     @Column(nullable = false, precision = 10, scale = 3)
     private BigDecimal quantidade;
 
-    @Column(name = "preco_unitario", precision = 15, scale = 2)
+    @Column(name = "preco_unitario", precision = 15, scale = 4)
     private BigDecimal precoUnitario;
 
     @Column(name = "valor_total", precision = 15, scale = 2)
@@ -71,7 +72,7 @@ public class Movimentacao {
     @PrePersist
     public void calcularValorTotal() {
         if (quantidade != null && precoUnitario != null) {
-            this.valorTotal = quantidade.multiply(precoUnitario);
+            this.valorTotal = quantidade.multiply(precoUnitario).setScale(2, RoundingMode.HALF_UP);
         }
     }
 }

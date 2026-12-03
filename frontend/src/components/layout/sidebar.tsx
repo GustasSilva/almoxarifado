@@ -6,7 +6,7 @@ import Cookies from "js-cookie";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Package, ArrowLeftRight, FileText,
-  Tag, Truck, LogOut,
+  Tag, Truck, LogOut, Users, Building2,
 } from "lucide-react";
 
 const links = [
@@ -16,6 +16,8 @@ const links = [
   { href: "/dashboard/notas-fiscais", label: "Notas Fiscais", icon: FileText },
   { href: "/dashboard/categorias", label: "Categorias", icon: Tag },
   { href: "/dashboard/fornecedores", label: "Fornecedores", icon: Truck },
+  { href: "/dashboard/clientes", label: "Clientes", icon: Users },
+  { href: "/dashboard/empresa", label: "Empresa", icon: Building2 },
 ];
 
 export function Sidebar() {

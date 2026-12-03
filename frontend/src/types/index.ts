@@ -24,8 +24,49 @@ export interface Fornecedor {
   id: number;
   razaoSocial: string;
   cnpj?: string;
+  inscricaoEstadual?: string;
+  contato?: string;
   email?: string;
   telefone?: string;
+  endereco?: Endereco;
+}
+
+export interface Endereco {
+  cep?: string;
+  logradouro?: string;
+  numero?: string;
+  complemento?: string;
+  bairro?: string;
+  municipio?: string;
+  codigoMunicipio?: string;
+  uf?: string;
+}
+
+export interface Cliente {
+  id: number;
+  nome: string;
+  cpfCnpj?: string;
+  inscricaoEstadual?: string;
+  indicadorIe: "CONTRIBUINTE" | "ISENTO" | "NAO_CONTRIBUINTE";
+  contato?: string;
+  telefone?: string;
+  email?: string;
+  prazoDias: number;
+  limiteCredito: number;
+  endereco?: Endereco;
+  ativo: boolean;
+}
+
+export interface Empresa {
+  razaoSocial: string;
+  nomeFantasia?: string;
+  cnpj: string;
+  inscricaoEstadual?: string;
+  regime: "MEI" | "SIMPLES_NACIONAL" | "SIMPLES_EXCESSO" | "REGIME_NORMAL";
+  dataInicioAtividade: string;
+  telefone?: string;
+  email?: string;
+  endereco?: Endereco;
 }
 
 export interface Produto {
@@ -33,12 +74,21 @@ export interface Produto {
   codigo: string;
   nome: string;
   descricao?: string;
-  categoriaId?: number;
+  categoriaId?: number | null;
   categoriaNome?: string;
   unidadeMedida: string;
   estoqueAtual: number;
   estoqueMinimo: number;
-  precoCusto: number;
+  precoCusto?: number | null;
+  precoVenda?: number | null;
+  unidadeCompra: string;
+  fatorConversao: number;
+  ncm?: string;
+  cest?: string;
+  origem: number;
+  gtin?: string;
+  sujeitoSt: boolean;
+  pesoKg?: number | null;
   ativo: boolean;
 }
 

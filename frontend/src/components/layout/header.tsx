@@ -13,6 +13,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/notas-fiscais": "Notas Fiscais",
   "/dashboard/categorias": "Categorias",
   "/dashboard/fornecedores": "Fornecedores",
+  "/dashboard/clientes": "Clientes",
+  "/dashboard/empresa": "Empresa",
 };
 
 function getInitials(email: string) {
