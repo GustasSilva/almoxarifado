@@ -14,8 +14,12 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (res) => res,
   (error) => {
-    if (error.response?.status === 401) {
+    // Senha errada também volta 401: nesse caso a tela de login mostra o aviso
+    const tentativaDeLogin = error.config?.url === "/api/auth/login";
+    if (error.response?.status === 401 && !tentativaDeLogin) {
       Cookies.remove("token");
+      // Recarrega de propósito, para não sobrar dado da sessão expirada no cache
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
       window.location.href = "/login";
     }
     return Promise.reject(error);

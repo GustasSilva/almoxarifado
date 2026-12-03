@@ -55,7 +55,6 @@ export default function MovimentacoesPage() {
   });
 
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(schema) as any,
     defaultValues: { tipo: "ENTRADA", motivo: "COMPRA", precoUnitario: 0 },
   });

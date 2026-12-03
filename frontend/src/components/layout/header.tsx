@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -18,29 +18,28 @@ const PAGE_TITLES: Record<string, string> = {
 };
 
 function getInitials(email: string) {
-  return email.split("@")[0].slice(0, 2).toUpperCase();
+  return email ? email.split("@")[0].slice(0, 2).toUpperCase() : "U";
 }
+
+/** E-mail gravado no token; no servidor não há cookie, então fica vazio. */
+function emailDoToken() {
+  try {
+    const token = Cookies.get("token");
+    if (!token) return "";
+    const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return (JSON.parse(atob(b64)).sub as string | undefined) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+const semInscricao = () => () => {};
 
 export function Header() {
   const pathname = usePathname();
   const title = PAGE_TITLES[pathname] ?? "Dashboard";
-  const [initials, setInitials] = useState("U");
-  const [email, setEmail] = useState("");
-
-  useEffect(() => {
-    try {
-      const token = Cookies.get("token");
-      if (token) {
-        const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-        const payload = JSON.parse(atob(b64));
-        const sub: string = payload.sub ?? "";
-        setEmail(sub);
-        setInitials(getInitials(sub));
-      }
-    } catch {
-      // token inválido — ignora
-    }
-  }, []);
+  const email = useSyncExternalStore(semInscricao, emailDoToken, () => "");
+  const initials = getInitials(email);
 
   return (
     <header className="h-14 border-b border-slate-200 bg-white flex items-center justify-between px-6 sticky top-0 z-10 shrink-0">

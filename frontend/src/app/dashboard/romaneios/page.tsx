@@ -52,7 +52,6 @@ export default function RomaneiosPage() {
   });
 
   const { register, handleSubmit, control, reset, getValues, setValue, formState: { errors } } = useForm<FormData>({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(schema) as any,
     defaultValues: { tipo: "SAIDA", itens: [{ descricao: "", quantidade: 1, unidadeMedida: "UN", precoUnitario: 0 }] },
   });
