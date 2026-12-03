@@ -1,4 +1,4 @@
-package com.almoxarifado.notafiscal.entity;
+package com.almoxarifado.romaneio.entity;
 
 import com.almoxarifado.produto.entity.Produto;
 import jakarta.persistence.*;
@@ -7,21 +7,21 @@ import lombok.*;
 import java.math.BigDecimal;
 
 @Entity
-@Table(name = "notas_fiscais_itens")
+@Table(name = "romaneios_itens")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class NotaFiscalItem {
+public class RomaneioItem {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "nota_fiscal_id", nullable = false)
-    private NotaFiscal notaFiscal;
+    @JoinColumn(name = "romaneio_id", nullable = false)
+    private Romaneio romaneio;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "produto_id")

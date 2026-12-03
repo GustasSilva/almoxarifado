@@ -44,6 +44,3 @@ logging:
 
 cors:
   allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
-
-nota-fiscal:
-  pdf-dir: ${PDF_DIR:${java.io.tmpdir}/almoxarifado/notas-fiscais}

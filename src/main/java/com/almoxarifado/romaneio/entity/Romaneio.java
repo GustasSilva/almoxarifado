@@ -1,4 +1,4 @@
-package com.almoxarifado.notafiscal.entity;
+package com.almoxarifado.romaneio.entity;
 
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
 import jakarta.persistence.*;
@@ -11,13 +11,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "notas_fiscais")
+@Table(name = "romaneios")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class NotaFiscal {
+public class Romaneio {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -26,10 +26,6 @@ public class NotaFiscal {
     @Column(nullable = false, length = 9)
     private String numero;
 
-    @Column(nullable = false, length = 3)
-    @Builder.Default
-    private String serie = "001";
-
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private TipoMovimentacao tipo;
@@ -37,7 +33,7 @@ public class NotaFiscal {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     @Builder.Default
-    private StatusNotaFiscal status = StatusNotaFiscal.EMITIDA;
+    private StatusRomaneio status = StatusRomaneio.EMITIDA;
 
     @Column(name = "emitente_razao_social", nullable = false, length = 150)
     private String emitenteRazaoSocial;
@@ -66,12 +62,9 @@ public class NotaFiscal {
     @Column(columnDefinition = "TEXT")
     private String observacao;
 
-    @Column(name = "pdf_path", length = 500)
-    private String pdfPath;
-
-    @OneToMany(mappedBy = "notaFiscal", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "romaneio", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
-    private List<NotaFiscalItem> itens = new ArrayList<>();
+    private List<RomaneioItem> itens = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "criado_em", nullable = false, updatable = false)

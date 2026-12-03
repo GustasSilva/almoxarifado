@@ -7,7 +7,9 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { NotaFiscal, Produto, Page } from "@/types";
+import { mensagemErro } from "@/lib/erro";
+import { UNIDADES } from "@/lib/unidades";
+import { Romaneio, Produto, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -34,14 +36,14 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
-export default function NotasFiscaisPage() {
+export default function RomaneiosPage() {
   const qc = useQueryClient();
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
 
-  const { data, isLoading } = useQuery<Page<NotaFiscal>>({
-    queryKey: ["notas-fiscais", page],
-    queryFn: () => api.get(`/api/notas-fiscais?page=${page}&size=15`).then((r) => r.data),
+  const { data, isLoading } = useQuery<Page<Romaneio>>({
+    queryKey: ["romaneios", page],
+    queryFn: () => api.get(`/api/romaneios?page=${page}&size=15`).then((r) => r.data),
   });
 
   const { data: produtos } = useQuery<Page<Produto>>({
@@ -58,22 +60,22 @@ export default function NotasFiscaisPage() {
   const { fields, append, remove } = useFieldArray({ control, name: "itens" });
 
   const emitir = useMutation({
-    mutationFn: (d: FormData) => api.post("/api/notas-fiscais", d),
+    mutationFn: (d: FormData) => api.post("/api/romaneios", d),
     onSuccess: () => {
-      toast.success("Nota fiscal emitida!");
-      qc.invalidateQueries({ queryKey: ["notas-fiscais"] });
+      toast.success("Romaneio emitido!");
+      qc.invalidateQueries({ queryKey: ["romaneios"] });
       setOpen(false);
     },
-    onError: (e: any) => toast.error(e.response?.data?.detail ?? "Erro ao emitir nota fiscal"),
+    onError: (e) => toast.error(mensagemErro(e, "Erro ao emitir romaneio")),
   });
 
   async function downloadPdf(id: number, numero: string) {
     try {
-      const res = await api.get(`/api/notas-fiscais/${id}/pdf`, { responseType: "blob" });
+      const res = await api.get(`/api/romaneios/${id}/pdf`, { responseType: "blob" });
       const url = URL.createObjectURL(res.data);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `NF-${numero}-001.pdf`;
+      a.download = `romaneio-${numero}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
     } catch {
@@ -83,6 +85,7 @@ export default function NotasFiscaisPage() {
 
   function handleProdutoSelect(index: number, produtoId: string) {
     const produto = produtos?.content.find((p) => p.id === Number(produtoId));
+    setValue(`itens.${index}.produtoId`, produto?.id);
     if (produto) {
       setValue(`itens.${index}.descricao`, produto.nome);
       setValue(`itens.${index}.unidadeMedida`, produto.unidadeMedida);
@@ -94,9 +97,9 @@ export default function NotasFiscaisPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-500">Emissão e download de notas fiscais</p>
+        <p className="text-sm text-slate-500">Documento interno de separação e entrega. Não tem valor fiscal e não movimenta o estoque.</p>
         <Button onClick={() => { reset(); setOpen(true); }} className="bg-blue-700 hover:bg-blue-800">
-          <Plus size={16} className="mr-2" /> Emitir NF
+          <Plus size={16} className="mr-2" /> Emitir romaneio
         </Button>
       </div>
 
@@ -117,33 +120,33 @@ export default function NotasFiscaisPage() {
             {isLoading && (
               <TableRow><TableCell colSpan={7} className="text-center py-8 text-slate-400">Carregando...</TableCell></TableRow>
             )}
-            {data?.content.map((nf) => (
-              <TableRow key={nf.id}>
-                <TableCell className="font-mono text-sm">{nf.numero}/{nf.serie}</TableCell>
+            {data?.content.map((r) => (
+              <TableRow key={r.id}>
+                <TableCell className="font-mono text-sm">{r.numero}</TableCell>
                 <TableCell>
-                  <Badge variant={nf.tipo === "ENTRADA" ? "default" : "secondary"}
-                    className={nf.tipo === "ENTRADA" ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}>
-                    {nf.tipo}
+                  <Badge variant={r.tipo === "ENTRADA" ? "default" : "secondary"}
+                    className={r.tipo === "ENTRADA" ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}>
+                    {r.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                   </Badge>
                 </TableCell>
                 <TableCell>
-                  <p className="font-medium text-sm">{nf.destinatarioNome}</p>
-                  {nf.destinatarioCnpjCpf && <p className="text-xs text-slate-400">{nf.destinatarioCnpjCpf}</p>}
+                  <p className="font-medium text-sm">{r.destinatarioNome}</p>
+                  {r.destinatarioCnpjCpf && <p className="text-xs text-slate-400">{r.destinatarioCnpjCpf}</p>}
                 </TableCell>
                 <TableCell className="text-right font-medium">
-                  R$ {nf.valorTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  R$ {r.valorTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
                 </TableCell>
                 <TableCell className="text-sm text-slate-500">
-                  {new Date(nf.dataEmissao).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
+                  {new Date(r.dataEmissao).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={nf.status === "EMITIDA" ? "default" : "destructive"}
-                    className={nf.status === "EMITIDA" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : ""}>
-                    {nf.status}
+                  <Badge variant={r.status === "EMITIDA" ? "default" : "destructive"}
+                    className={r.status === "EMITIDA" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : ""}>
+                    {r.status === "EMITIDA" ? "Emitido" : "Cancelado"}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button size="icon" variant="ghost" onClick={() => downloadPdf(nf.id, nf.numero)}>
+                  <Button size="icon" variant="ghost" onClick={() => downloadPdf(r.id, r.numero)}>
                     <Download size={14} />
                   </Button>
                 </TableCell>
@@ -162,9 +165,9 @@ export default function NotasFiscaisPage() {
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Emitir Nota Fiscal</DialogTitle>
+            <DialogTitle>Emitir romaneio</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSubmit((d) => emitir.mutate(d))} className="space-y-4 mt-2">
             <div className="grid grid-cols-2 gap-4">
@@ -220,7 +223,7 @@ export default function NotasFiscaisPage() {
                   <div className="grid grid-cols-3 gap-2">
                     <Input type="number" step="0.001" {...register(`itens.${i}.quantidade`)} placeholder="Qtd" />
                     <select className="border rounded-md px-2 py-1 text-sm" {...register(`itens.${i}.unidadeMedida`)}>
-                      {["UN","KG","G","L","ML","M","M2","M3","CX","PC","PAR","RL"].map((u) => <option key={u}>{u}</option>)}
+                      {UNIDADES.map((u) => <option key={u}>{u}</option>)}
                     </select>
                     <Input type="number" step="0.0001" {...register(`itens.${i}.precoUnitario`)} placeholder="Preço unit." />
                   </div>
@@ -237,7 +240,7 @@ export default function NotasFiscaisPage() {
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="outline" onClick={() => setOpen(false)}>Cancelar</Button>
               <Button type="submit" className="bg-blue-700 hover:bg-blue-800" disabled={emitir.isPending}>
-                {emitir.isPending ? "Emitindo..." : "Emitir NF"}
+                {emitir.isPending ? "Emitindo..." : "Emitir romaneio"}
               </Button>
             </div>
           </form>

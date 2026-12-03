@@ -44,7 +44,7 @@ public class Endereco {
         juntar(texto, " - ", bairro);
         juntar(texto, " - ", municipio);
         juntar(texto, "/", uf);
-        juntar(texto, " - CEP ", cep);
+        juntar(texto, " - CEP ", cep == null ? null : cep.replaceFirst("(\\d{5})(\\d{3})", "$1-$2"));
         return texto.toString();
     }
 

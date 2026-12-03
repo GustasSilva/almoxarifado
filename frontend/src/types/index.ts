@@ -1,6 +1,6 @@
 export type Perfil = "ADMIN" | "OPERADOR" | "VISUALIZADOR";
 export type TipoMovimentacao = "ENTRADA" | "SAIDA";
-export type StatusNotaFiscal = "EMITIDA" | "CANCELADA";
+export type StatusRomaneio = "EMITIDA" | "CANCELADA";
 export type MotivoMovimentacao =
   | "COMPRA" | "DEVOLUCAO_FORNECEDOR" | "DEVOLUCAO_CLIENTE"
   | "TRANSFERENCIA" | "USO_INTERNO" | "AJUSTE_INVENTARIO"
@@ -97,21 +97,20 @@ export interface Movimentacao {
   tipo: TipoMovimentacao;
   motivo: MotivoMovimentacao;
   quantidade: number;
-  valorTotal: number;
+  valorTotal?: number | null;
   estoqueAntes: number;
   estoqueDepois: number;
   observacao?: string;
   produto: { id: number; nome: string; codigo: string };
-  usuarioEmail: string;
+  usuario: { id: number; nome: string };
   criadoEm: string;
 }
 
-export interface NotaFiscal {
+export interface Romaneio {
   id: number;
   numero: string;
-  serie: string;
   tipo: TipoMovimentacao;
-  status: StatusNotaFiscal;
+  status: StatusRomaneio;
   emitenteRazaoSocial: string;
   emitenteCnpj: string;
   destinatarioNome: string;
@@ -119,11 +118,11 @@ export interface NotaFiscal {
   dataEmissao: string;
   valorTotal: number;
   observacao?: string;
-  itens: NotaFiscalItem[];
+  itens: RomaneioItem[];
   criadoEm: string;
 }
 
-export interface NotaFiscalItem {
+export interface RomaneioItem {
   id: number;
   produtoId?: number;
   descricao: string;

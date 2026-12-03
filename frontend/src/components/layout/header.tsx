@@ -10,7 +10,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/dashboard/produtos": "Produtos",
   "/dashboard/movimentacoes": "Movimentações",
-  "/dashboard/notas-fiscais": "Notas Fiscais",
+  "/dashboard/romaneios": "Romaneios",
   "/dashboard/categorias": "Categorias",
   "/dashboard/fornecedores": "Fornecedores",
   "/dashboard/clientes": "Clientes",

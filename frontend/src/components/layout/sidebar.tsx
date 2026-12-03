@@ -13,7 +13,7 @@ const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/produtos", label: "Produtos", icon: Package },
   { href: "/dashboard/movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
-  { href: "/dashboard/notas-fiscais", label: "Notas Fiscais", icon: FileText },
+  { href: "/dashboard/romaneios", label: "Romaneios", icon: FileText },
   { href: "/dashboard/categorias", label: "Categorias", icon: Tag },
   { href: "/dashboard/fornecedores", label: "Fornecedores", icon: Truck },
   { href: "/dashboard/clientes", label: "Clientes", icon: Users },

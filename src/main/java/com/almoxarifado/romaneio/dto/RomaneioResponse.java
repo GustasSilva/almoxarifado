@@ -1,20 +1,19 @@
-package com.almoxarifado.notafiscal.dto;
+package com.almoxarifado.romaneio.dto;
 
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
-import com.almoxarifado.notafiscal.entity.NotaFiscal;
-import com.almoxarifado.notafiscal.entity.NotaFiscalItem;
-import com.almoxarifado.notafiscal.entity.StatusNotaFiscal;
+import com.almoxarifado.romaneio.entity.Romaneio;
+import com.almoxarifado.romaneio.entity.RomaneioItem;
+import com.almoxarifado.romaneio.entity.StatusRomaneio;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 
-public record NotaFiscalResponse(
+public record RomaneioResponse(
         Long id,
         String numero,
-        String serie,
         TipoMovimentacao tipo,
-        StatusNotaFiscal status,
+        StatusRomaneio status,
         String emitenteRazaoSocial,
         String emitenteCnpj,
         String destinatarioNome,
@@ -34,7 +33,7 @@ public record NotaFiscalResponse(
             BigDecimal precoUnitario,
             BigDecimal valorTotal
     ) {
-        public static ItemResponse from(NotaFiscalItem item) {
+        public static ItemResponse from(RomaneioItem item) {
             return new ItemResponse(
                     item.getId(),
                     item.getProduto() != null ? item.getProduto().getId() : null,
@@ -47,22 +46,21 @@ public record NotaFiscalResponse(
         }
     }
 
-    public static NotaFiscalResponse from(NotaFiscal nf) {
-        return new NotaFiscalResponse(
-                nf.getId(),
-                nf.getNumero(),
-                nf.getSerie(),
-                nf.getTipo(),
-                nf.getStatus(),
-                nf.getEmitenteRazaoSocial(),
-                nf.getEmitenteCnpj(),
-                nf.getDestinatarioNome(),
-                nf.getDestinatarioCnpjCpf(),
-                nf.getDataEmissao(),
-                nf.getValorTotal(),
-                nf.getObservacao(),
-                nf.getItens().stream().map(ItemResponse::from).toList(),
-                nf.getCriadoEm()
+    public static RomaneioResponse from(Romaneio romaneio) {
+        return new RomaneioResponse(
+                romaneio.getId(),
+                romaneio.getNumero(),
+                romaneio.getTipo(),
+                romaneio.getStatus(),
+                romaneio.getEmitenteRazaoSocial(),
+                romaneio.getEmitenteCnpj(),
+                romaneio.getDestinatarioNome(),
+                romaneio.getDestinatarioCnpjCpf(),
+                romaneio.getDataEmissao(),
+                romaneio.getValorTotal(),
+                romaneio.getObservacao(),
+                romaneio.getItens().stream().map(ItemResponse::from).toList(),
+                romaneio.getCriadoEm()
         );
     }
 }

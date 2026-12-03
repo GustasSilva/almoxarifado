@@ -7,6 +7,7 @@ import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { formatarMoeda } from "@/lib/formato";
 import { Movimentacao, Produto, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -127,10 +128,10 @@ export default function MovimentacoesPage() {
                 <TableCell className="text-sm">{MOTIVO_LABEL[m.motivo] ?? m.motivo}</TableCell>
                 <TableCell className="text-right font-mono">{m.quantidade}</TableCell>
                 <TableCell className="text-right">
-                  R$ {m.valorTotal.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                  {formatarMoeda(m.valorTotal)}
                 </TableCell>
                 <TableCell className="text-right font-mono">{m.estoqueDepois}</TableCell>
-                <TableCell className="text-sm text-slate-500">{m.usuarioEmail}</TableCell>
+                <TableCell className="text-sm text-slate-500">{m.usuario.nome}</TableCell>
                 <TableCell className="text-sm text-slate-500 whitespace-nowrap">{formatDate(m.criadoEm)}</TableCell>
               </TableRow>
             ))}

@@ -1,4 +1,4 @@
-package com.almoxarifado.notafiscal.dto;
+package com.almoxarifado.romaneio.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.math.BigDecimal;
 
-public record NotaFiscalItemRequest(
+public record RomaneioItemRequest(
         Long produtoId,
 
         @NotBlank(message = "Descrição é obrigatória")

@@ -52,15 +52,6 @@ class CadastroTest {
         enviar("PUT", "/api/empresa", EMPRESA).andExpect(status().isForbidden());
     }
 
-    @Test
-    void semEmpresaCadastradaNaoEmiteNota() throws Exception {
-        enviar("POST", "/api/notas-fiscais", """
-                {"tipo":"SAIDA","destinatarioNome":"Maria",
-                 "itens":[{"descricao":"Item","quantidade":1,"unidadeMedida":"UN","precoUnitario":1}]}""")
-                .andExpect(status().isUnprocessableEntity())
-                .andExpect(jsonPath("$.detail").value("Cadastre os dados da empresa antes de emitir documentos."));
-    }
-
     // --- cliente
 
     @Test

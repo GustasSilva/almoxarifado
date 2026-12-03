@@ -40,3 +40,14 @@ build/
 ### OS ###
 .DS_Store
 Thumbs.db
+
+### Dados da loja: nunca vao para o repositorio ###
+*.pfx
+*.p12
+*.pem
+*.dump
+*.backup
+*-nfe.xml
+*procNFe*.xml
+/dados/
+/backups/

@@ -1,4 +1,4 @@
-package com.almoxarifado.notafiscal.dto;
+package com.almoxarifado.romaneio.dto;
 
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
 import jakarta.validation.Valid;
@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-public record NotaFiscalRequest(
+public record RomaneioRequest(
         @NotNull(message = "Tipo é obrigatório (ENTRADA ou SAIDA)")
         TipoMovimentacao tipo,
 
@@ -19,7 +19,7 @@ public record NotaFiscalRequest(
         String destinatarioEndereco,
         String observacao,
 
-        @NotEmpty(message = "A nota fiscal deve ter pelo menos um item")
+        @NotEmpty(message = "O romaneio deve ter pelo menos um item")
         @Valid
-        List<NotaFiscalItemRequest> itens
+        List<RomaneioItemRequest> itens
 ) {}

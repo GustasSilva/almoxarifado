@@ -1,8 +1,8 @@
-package com.almoxarifado.notafiscal.controller;
+package com.almoxarifado.romaneio.controller;
 
-import com.almoxarifado.notafiscal.dto.NotaFiscalRequest;
-import com.almoxarifado.notafiscal.dto.NotaFiscalResponse;
-import com.almoxarifado.notafiscal.service.NotaFiscalService;
+import com.almoxarifado.romaneio.dto.RomaneioRequest;
+import com.almoxarifado.romaneio.dto.RomaneioResponse;
+import com.almoxarifado.romaneio.service.RomaneioService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -20,45 +20,45 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/notas-fiscais")
+@RequestMapping("/api/romaneios")
 @RequiredArgsConstructor
-@Tag(name = "Notas Fiscais", description = "Emissão e consulta de notas fiscais (simulado)")
+@Tag(name = "Romaneios", description = "Documento interno, sem valor fiscal e sem efeito no estoque")
 @SecurityRequirement(name = "bearerAuth")
-public class NotaFiscalController {
+public class RomaneioController {
 
-    private final NotaFiscalService notaFiscalService;
+    private final RomaneioService romaneioService;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Emitir nova nota fiscal e gerar PDF")
+    @Operation(summary = "Emitir romaneio")
     @PreAuthorize("hasAnyRole('ADMIN', 'OPERADOR')")
-    public NotaFiscalResponse emitir(@Valid @RequestBody NotaFiscalRequest request) {
-        return notaFiscalService.emitir(request);
+    public RomaneioResponse emitir(@Valid @RequestBody RomaneioRequest request) {
+        return romaneioService.emitir(request);
     }
 
     @GetMapping
-    @Operation(summary = "Listar notas fiscais emitidas")
-    public Page<NotaFiscalResponse> listar(
+    @Operation(summary = "Listar romaneios")
+    public Page<RomaneioResponse> listar(
             @ParameterObject @PageableDefault(size = 20) Pageable pageable) {
-        return notaFiscalService.listar(pageable);
+        return romaneioService.listar(pageable);
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Buscar nota fiscal por ID")
-    public NotaFiscalResponse buscarPorId(@PathVariable Long id) {
-        return notaFiscalService.buscarPorId(id);
+    @Operation(summary = "Buscar romaneio por ID")
+    public RomaneioResponse buscarPorId(@PathVariable Long id) {
+        return romaneioService.buscarPorId(id);
     }
 
     @GetMapping("/{id}/pdf")
-    @Operation(summary = "Download do PDF da nota fiscal")
+    @Operation(summary = "Baixar o PDF do romaneio")
     public ResponseEntity<byte[]> downloadPdf(@PathVariable Long id) {
-        byte[] pdf = notaFiscalService.obterPdf(id);
-        var nf = notaFiscalService.buscarPorId(id);
+        byte[] pdf = romaneioService.gerarPdf(id);
+        var romaneio = romaneioService.buscarPorId(id);
 
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PDF);
         headers.setContentDispositionFormData("attachment",
-                "NF-%s-%s.pdf".formatted(nf.numero(), nf.serie()));
+                "romaneio-%s.pdf".formatted(romaneio.numero()));
 
         return ResponseEntity.ok()
                 .headers(headers)

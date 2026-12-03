@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { mensagemErro } from "@/lib/erro";
 import { formatarMoeda, numeroOuNulo } from "@/lib/formato";
+import { UNIDADES } from "@/lib/unidades";
 import { Produto, Categoria, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,10 +18,6 @@ import { Campo } from "@/components/cadastro/campo";
 import { Plus, Pencil, Power } from "lucide-react";
 
 type FormData = Omit<Produto, "id" | "categoriaNome" | "estoqueAtual" | "ativo">;
-
-const UNIDADES = [
-  "UN", "PC", "PAR", "JOGO", "CENTO", "MILHEI", "CX", "PACOTE", "BARRA", "RL", "M", "M2", "M3", "KG", "G", "L", "ML",
-];
 
 /** Tabela de origem da mercadoria da NF-e; a posição é o código. */
 const ORIGENS = [
