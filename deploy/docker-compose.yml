@@ -1,0 +1,71 @@
+name: almoxarifado-loja
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: almoxarifado
+      POSTGRES_USER: almoxarifado
+      POSTGRES_PASSWORD: ${DB_SENHA:?preencha DB_SENHA no .env}
+      TZ: America/Sao_Paulo
+      PGTZ: America/Sao_Paulo
+    volumes:
+      - dados:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U almoxarifado -d almoxarifado"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build: ..
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/almoxarifado
+      DB_USERNAME: almoxarifado
+      DB_PASSWORD: ${DB_SENHA}
+      JWT_SECRET: ${JWT_SECRET:?preencha JWT_SECRET no .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      SWAGGER_ENABLED: "false"
+    # Responde (mesmo que 401) quando terminou de subir
+    healthcheck:
+      test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8080/api/auth/login"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+  web:
+    build: ../frontend
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${ENDERECO:-127.0.0.1}:${PORTA:-3000}:3000"
+
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGUSER: almoxarifado
+      PGPASSWORD: ${DB_SENHA}
+      PGDATABASE: almoxarifado
+      BACKUP_DIAS: ${BACKUP_DIAS:-30}
+      TZ: America/Sao_Paulo
+    volumes:
+      - ${PASTA_BACKUP:-./backups}:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["sh", "/backup.sh"]
+
+volumes:
+  dados:

@@ -33,8 +33,9 @@ export default function LoginPage() {
       const res = await api.post("/api/auth/login", data);
       Cookies.set("token", res.data.token, { expires: 1 });
       router.push("/dashboard");
-    } catch {
-      toast.error("E-mail ou senha incorretos.");
+    } catch (e) {
+      const status = (e as { response?: { status?: number } }).response?.status;
+      toast.error(status === 401 ? "E-mail ou senha incorretos." : "Sem resposta do sistema. Tente de novo em instantes.");
     } finally {
       setLoading(false);
     }
