@@ -58,7 +58,7 @@ export default function EmpresaPage() {
     <FormProvider {...form}>
       <form
         onSubmit={handleSubmit((d) => save.mutate(d))}
-        className="max-w-3xl space-y-6 rounded-lg border bg-white p-6 shadow-sm"
+        className="max-w-3xl space-y-6 rounded-lg border bg-white p-6 shadow-xs"
       >
         <p className="text-sm text-slate-500">
           Dados do emitente, usados nos documentos. Só um administrador pode alterar.

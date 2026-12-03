@@ -89,7 +89,7 @@ export default function MovimentacoesPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-sm">
+      <div className="rounded-lg border bg-white shadow-xs">
         <Table>
           <TableHeader>
             <TableRow>
