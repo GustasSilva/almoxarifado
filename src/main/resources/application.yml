@@ -1,6 +1,9 @@
 spring:
+  config:
+    import: optional:file:.env[.properties]
+
   datasource:
-    url: jdbc:postgresql://localhost:5432/almoxarifado
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/almoxarifado}
     username: ${DB_USERNAME:postgres}
     password: ${DB_PASSWORD:postgres}
     driver-class-name: org.postgresql.Driver
@@ -22,8 +25,18 @@ server:
   port: 8080
 
 jwt:
-  secret: ${JWT_SECRET:dev-secret-key-change-in-production-minimum-256-bits}
+  secret: ${JWT_SECRET}
   expiration: 86400000
+
+admin:
+  email: ${ADMIN_EMAIL:}
+  senha: ${ADMIN_SENHA:}
+
+springdoc:
+  api-docs:
+    enabled: ${SWAGGER_ENABLED:false}
+  swagger-ui:
+    enabled: ${SWAGGER_ENABLED:false}
 
 logging:
   level:

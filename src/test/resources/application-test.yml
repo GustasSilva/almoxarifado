@@ -1,0 +1,10 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/almoxarifado_test}
+
+jwt:
+  secret: segredo-usado-somente-nos-testes-automatizados
+
+admin:
+  email: ""
+  senha: ""

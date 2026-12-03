@@ -3,6 +3,7 @@ package com.almoxarifado.auth.security;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,12 @@ public class JwtService {
 
     @Value("${jwt.expiration}")
     private long expiration;
+
+    /** Falha na inicialização se o segredo for curto demais, e não no primeiro login. */
+    @PostConstruct
+    void validarSegredo() {
+        getChave();
+    }
 
     public String gerarToken(UserDetails userDetails) {
         return Jwts.builder()
