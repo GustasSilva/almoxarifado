@@ -5,6 +5,8 @@ import com.almoxarifado.auth.repository.UsuarioRepository;
 import com.almoxarifado.cliente.entity.Cliente;
 import com.almoxarifado.cliente.repository.ClienteRepository;
 import com.almoxarifado.empresa.service.EmpresaService;
+import com.almoxarifado.fiscal.nfe.entity.StatusNotaFiscal;
+import com.almoxarifado.fiscal.nfe.repository.NotaFiscalRepository;
 import com.almoxarifado.movimentacao.dto.MovimentacaoRequest;
 import com.almoxarifado.movimentacao.entity.MotivoMovimentacao;
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
@@ -30,9 +32,9 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
-import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -54,6 +56,7 @@ public class VendaService {
     private final MovimentacaoService movimentacaoService;
     private final EmpresaService empresaService;
     private final PdfVendaService pdfService;
+    private final NotaFiscalRepository notaFiscalRepository;
 
     @Transactional(readOnly = true)
     public Page<VendaResumo> listar(StatusVenda status, Pageable pageable) {
@@ -87,6 +90,7 @@ public class VendaService {
     public VendaResponse atualizarOrcamento(Long id, VendaRequest request) {
         Venda venda = travar(id);
         exigir(venda, StatusVenda.ORCAMENTO, "Só o orçamento pode ser alterado. Cancele o pedido e faça outro.");
+        exigirSemNfeEmProcessamento(venda);
         venda.getItens().clear();
         vendaRepository.flush();
         preencher(venda, request);
@@ -116,15 +120,65 @@ public class VendaService {
     public VendaResponse faturar(Long id, FaturamentoRequest request) {
         Venda venda = travar(id);
         exigir(venda, StatusVenda.CONFIRMADA, "Confirme o pedido antes de faturar.");
+        exigirSemNfeEmProcessamento(venda);
         definirDocumento(venda, request == null ? null : request.chaveNota());
+        fecharFaturamento(venda, usuarioLogado());
+        return VendaResponse.from(venda);
+    }
+
+    /**
+     * NF-e do sistema autorizada: a baixa acontece aqui, uma vez só. Roda no worker fiscal,
+     * em nome de quem pediu a nota.
+     */
+    @Transactional
+    public void concluirFaturamentoPorNfe(Long vendaId, String chave, Usuario usuario) {
+        Venda venda = travar(vendaId);
+        exigir(venda, StatusVenda.CONFIRMADA, "A venda nº " + venda.getNumero() + " não está mais confirmada.");
+        venda.setDocumento(DocumentoVenda.NOTA_SISTEMA);
+        venda.setChaveNota(chave);
+        fecharFaturamento(venda, usuario);
+    }
+
+    /**
+     * NF-e da venda cancelada na SEFAZ: o estoque volta e o pedido fica confirmado de novo, com a reserva.
+     * Daí dá para emitir outra nota ou cancelar o pedido.
+     */
+    @Transactional
+    public void estornarFaturamentoPorNfe(Long vendaId, Usuario usuario) {
+        Venda venda = travar(vendaId);
+        exigirSemDevolucao(venda);
+        for (VendaItem item : venda.getItens()) {
+            movimentacaoService.movimentar(new MovimentacaoRequest(
+                    TipoMovimentacao.ENTRADA, MotivoMovimentacao.ESTORNO_VENDA, item.getProduto().getId(),
+                    item.getQuantidade(), item.getPrecoUnitario(), null, "NF-e cancelada", documento(venda)),
+                    null, venda.getId(), usuario);
+        }
+        for (var entrada : quantidadesPorProduto(venda).entrySet()) {
+            Produto produto = travarProduto(entrada.getKey());
+            produto.setEstoqueReservado(produto.getEstoqueReservado().add(entrada.getValue()));
+        }
+        venda.setStatus(StatusVenda.CONFIRMADA);
+        venda.setDocumento(null);
+        venda.setChaveNota(null);
+        venda.setFaturadoEm(null);
+        venda.setEntregueEm(null);
+    }
+
+    /** Cancelar a NF-e desfaz a venda inteira: não dá se parte já voltou como devolução. */
+    public void exigirSemDevolucao(Venda venda) {
+        if (venda.getItens().stream().anyMatch(i -> i.getQuantidadeDevolvida().signum() > 0)) {
+            throw new BusinessException("Esta venda já tem devolução registrada. Use a NF-e de devolução em vez do cancelamento.");
+        }
+    }
+
+    private void fecharFaturamento(Venda venda, Usuario usuario) {
         for (var entrada : quantidadesPorProduto(venda).entrySet()) {
             Produto produto = travarProduto(entrada.getKey());
             produto.setEstoqueReservado(produto.getEstoqueReservado().subtract(entrada.getValue()).max(BigDecimal.ZERO));
         }
-        baixarEstoque(venda);
+        baixarEstoque(venda, usuario);
         venda.setStatus(StatusVenda.FATURADA);
         venda.setFaturadoEm(LocalDateTime.now());
-        return VendaResponse.from(venda);
     }
 
     /** Venda rápida: nasce faturada e entregue, sem passar por reserva. */
@@ -141,7 +195,7 @@ public class VendaService {
         }
         venda.setNumero(vendaRepository.proximoNumero());
         vendaRepository.save(venda);
-        baixarEstoque(venda);
+        baixarEstoque(venda, usuarioLogado());
         var agora = LocalDateTime.now();
         venda.setStatus(StatusVenda.ENTREGUE);
         venda.setFaturadoEm(agora);
@@ -165,7 +219,7 @@ public class VendaService {
         if (venda.getStatus() != StatusVenda.FATURADA && venda.getStatus() != StatusVenda.ENTREGUE) {
             throw new BusinessException("A chave da nota se informa no faturamento.");
         }
-        if (venda.getDocumento() == DocumentoVenda.NOTA_EXTERNA) {
+        if (venda.getDocumento() != DocumentoVenda.SEM_NOTA) {
             throw new BusinessException("Esta venda já tem a nota " + venda.getChaveNota() + ".");
         }
         if (request == null || Texto.vazioParaNulo(request.chaveNota()) == null) {
@@ -179,6 +233,7 @@ public class VendaService {
     @Transactional
     public VendaResponse cancelar(Long id) {
         Venda venda = travar(id);
+        exigirSemNfeEmProcessamento(venda);
         switch (venda.getStatus()) {
             case ORCAMENTO -> { }
             case CONFIRMADA -> {
@@ -188,7 +243,9 @@ public class VendaService {
                 }
             }
             case CANCELADA -> throw new BusinessException("Esta venda já está cancelada.");
-            default -> throw new BusinessException("Venda faturada não se cancela: registre a devolução do que voltou.");
+            default -> throw new BusinessException(venda.getDocumento() == DocumentoVenda.NOTA_SISTEMA
+                    ? "Venda com NF-e: cancele a NF-e (até 24 horas) ou registre a devolução."
+                    : "Venda faturada não se cancela: registre a devolução do que voltou.");
         }
         venda.setStatus(StatusVenda.CANCELADA);
         venda.setCanceladoEm(LocalDateTime.now());
@@ -199,19 +256,32 @@ public class VendaService {
     @Transactional
     public VendaResponse devolver(Long id, DevolucaoRequest request) {
         Venda venda = travar(id);
+        exigirSemNfeEmProcessamento(venda);
+        registrarDevolucao(venda, conferirDevolucao(venda, request.itens()), Texto.vazioParaNulo(request.motivo()),
+                usuarioLogado());
+        return VendaResponse.from(venda);
+    }
+
+    /** NF-e de devolução autorizada: o que ela leva volta ao estoque. Roda no worker fiscal. */
+    @Transactional
+    public void registrarDevolucaoPorNfe(Long vendaId, Map<Long, BigDecimal> itens, String motivo, Usuario usuario) {
+        registrarDevolucao(travar(vendaId), itens, motivo, usuario);
+    }
+
+    /** Confere o pedido de devolução: devolve, por id do item da venda, quanto volta. */
+    public Map<Long, BigDecimal> conferirDevolucao(Venda venda, List<DevolucaoRequest.Item> pedidos) {
         if (venda.getStatus() != StatusVenda.FATURADA && venda.getStatus() != StatusVenda.ENTREGUE) {
             throw new BusinessException("Só volta para o estoque o que foi faturado.");
         }
         Map<Long, VendaItem> itens = new HashMap<>();
         venda.getItens().forEach(i -> itens.put(i.getId(), i));
-        Set<Long> vistos = new HashSet<>();
-        String motivo = Texto.vazioParaNulo(request.motivo());
-        for (var pedido : request.itens()) {
+        Map<Long, BigDecimal> conferidos = new LinkedHashMap<>();
+        for (var pedido : pedidos) {
             VendaItem item = itens.get(pedido.vendaItemId());
             if (item == null) {
                 throw new BusinessException("O item " + pedido.vendaItemId() + " não é desta venda.");
             }
-            if (!vistos.add(item.getId())) {
+            if (conferidos.containsKey(item.getId())) {
                 throw new BusinessException("Item repetido na devolução: " + item.getProduto().getNome() + ".");
             }
             BigDecimal restante = item.getQuantidade().subtract(item.getQuantidadeDevolvida());
@@ -219,12 +289,20 @@ public class VendaService {
                 throw new BusinessException("De %s só falta devolver %s.".formatted(
                         item.getProduto().getNome(), restante.stripTrailingZeros().toPlainString()));
             }
+            conferidos.put(item.getId(), pedido.quantidade());
+        }
+        return conferidos;
+    }
+
+    private void registrarDevolucao(Venda venda, Map<Long, BigDecimal> devolvidos, String motivo, Usuario usuario) {
+        for (VendaItem item : venda.getItens()) {
+            BigDecimal quantidade = devolvidos.get(item.getId());
+            if (quantidade == null) continue;
             movimentacaoService.movimentar(new MovimentacaoRequest(
                     TipoMovimentacao.ENTRADA, MotivoMovimentacao.DEVOLUCAO_CLIENTE, item.getProduto().getId(),
-                    pedido.quantidade(), item.getPrecoUnitario(), null, motivo, documento(venda)), null, venda.getId());
-            item.setQuantidadeDevolvida(item.getQuantidadeDevolvida().add(pedido.quantidade()));
+                    quantidade, item.getPrecoUnitario(), null, motivo, documento(venda)), null, venda.getId(), usuario);
+            item.setQuantidadeDevolvida(item.getQuantidadeDevolvida().add(quantidade));
         }
-        return VendaResponse.from(venda);
     }
 
     // ---- regras internas ----
@@ -321,12 +399,12 @@ public class VendaService {
     }
 
     /** A única baixa do estoque físico da venda. Guarda o custo do momento para a margem. */
-    private void baixarEstoque(Venda venda) {
+    private void baixarEstoque(Venda venda, Usuario usuario) {
         String documento = documento(venda);
         for (VendaItem item : venda.getItens()) {
             var mov = movimentacaoService.movimentar(new MovimentacaoRequest(
                     TipoMovimentacao.SAIDA, MotivoMovimentacao.VENDA, item.getProduto().getId(),
-                    item.getQuantidade(), item.getPrecoUnitario(), null, null, documento), null, venda.getId());
+                    item.getQuantidade(), item.getPrecoUnitario(), null, null, documento), null, venda.getId(), usuario);
             item.setCustoUnitario(mov.getProduto().getPrecoCusto());
         }
     }
@@ -363,13 +441,19 @@ public class VendaService {
         return valor.stripTrailingZeros().toPlainString().replace('.', ',');
     }
 
+    private void exigirSemNfeEmProcessamento(Venda venda) {
+        if (notaFiscalRepository.existsByVendaIdAndStatus(venda.getId(), StatusNotaFiscal.PROCESSANDO)) {
+            throw new BusinessException("A NF-e desta venda está em processamento. Aguarde a resposta da SEFAZ.");
+        }
+    }
+
     private static void exigir(Venda venda, StatusVenda status, String mensagem) {
         if (venda.getStatus() != status) {
             throw new BusinessException(mensagem);
         }
     }
 
-    private Venda travar(Long id) {
+    public Venda travar(Long id) {
         return vendaRepository.findByIdComLock(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Venda", id));
     }

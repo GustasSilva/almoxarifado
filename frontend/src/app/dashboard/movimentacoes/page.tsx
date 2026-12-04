@@ -37,7 +37,7 @@ const MOTIVO_LABEL: Record<string, string> = {
   COMPRA: "Compra", DEVOLUCAO_FORNECEDOR: "Dev. Fornecedor",
   DEVOLUCAO_CLIENTE: "Dev. Cliente", TRANSFERENCIA: "Transferência",
   USO_INTERNO: "Uso Interno", AJUSTE_INVENTARIO: "Ajuste Inventário",
-  PERDA: "Perda", VENDA: "Venda", OUTRO: "Outro",
+  PERDA: "Perda", VENDA: "Venda", ESTORNO_VENDA: "Estorno de venda", OUTRO: "Outro",
 };
 
 export default function MovimentacoesPage() {

@@ -32,6 +32,10 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_SENHA: ${ADMIN_SENHA:-}
       SWAGGER_ENABLED: "false"
+      FISCAL_PROVEDOR: ${FISCAL_PROVEDOR:-}
+      FOCUS_AMBIENTE: ${FOCUS_AMBIENTE:-homologacao}
+      FOCUS_TOKEN: ${FOCUS_TOKEN:-}
+      FISCAL_WEBHOOK_TOKEN: ${FISCAL_WEBHOOK_TOKEN:-}
     # Responde (mesmo que 401) quando terminou de subir
     healthcheck:
       test: ["CMD", "curl", "-s", "-o", "/dev/null", "http://localhost:8080/api/auth/login"]

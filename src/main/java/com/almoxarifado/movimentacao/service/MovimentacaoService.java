@@ -1,5 +1,6 @@
 package com.almoxarifado.movimentacao.service;
 
+import com.almoxarifado.auth.entity.Usuario;
 import com.almoxarifado.auth.repository.UsuarioRepository;
 import com.almoxarifado.fornecedor.repository.FornecedorRepository;
 import com.almoxarifado.movimentacao.dto.InventarioRequest;
@@ -39,7 +40,8 @@ public class MovimentacaoService {
     /** Lançamento manual. Venda e devolução de cliente passam pela venda, que liga o estoque ao pedido. */
     @Transactional
     public MovimentacaoResponse registrar(MovimentacaoRequest request) {
-        if (request.motivo() == MotivoMovimentacao.VENDA || request.motivo() == MotivoMovimentacao.DEVOLUCAO_CLIENTE) {
+        if (request.motivo() == MotivoMovimentacao.VENDA || request.motivo() == MotivoMovimentacao.DEVOLUCAO_CLIENTE
+                || request.motivo() == MotivoMovimentacao.ESTORNO_VENDA) {
             throw new BusinessException("Venda e devolução de cliente se registram na tela de Vendas.");
         }
         if (request.tipo() == TipoMovimentacao.SAIDA) {
@@ -66,6 +68,13 @@ public class MovimentacaoService {
 
     @Transactional
     public Movimentacao movimentar(MovimentacaoRequest request, Long notaEntradaId, Long vendaId) {
+        var emailLogado = SecurityContextHolder.getContext().getAuthentication().getName();
+        return movimentar(request, notaEntradaId, vendaId, usuarioRepository.findByEmail(emailLogado).orElseThrow());
+    }
+
+    /** Com o usuário explícito: o worker fiscal não tem ninguém logado e lança em nome de quem pediu a nota. */
+    @Transactional
+    public Movimentacao movimentar(MovimentacaoRequest request, Long notaEntradaId, Long vendaId, Usuario usuario) {
         var produto = produtoRepository.findByIdComLock(request.produtoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Produto", request.produtoId()));
 
@@ -90,9 +99,6 @@ public class MovimentacaoService {
 
         var estoqueDepois = produto.getEstoqueAtual();
         produtoRepository.save(produto);
-
-        var emailLogado = SecurityContextHolder.getContext().getAuthentication().getName();
-        var usuario = usuarioRepository.findByEmail(emailLogado).orElseThrow();
 
         var movimentacao = Movimentacao.builder()
                 .tipo(request.tipo())

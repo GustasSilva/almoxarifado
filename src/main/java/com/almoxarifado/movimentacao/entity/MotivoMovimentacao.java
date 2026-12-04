@@ -9,5 +9,7 @@ public enum MotivoMovimentacao {
     AJUSTE_INVENTARIO,
     PERDA,
     VENDA,
+    /** NF-e da venda cancelada: o que tinha baixado volta. */
+    ESTORNO_VENDA,
     OUTRO
 }

@@ -11,6 +11,8 @@ import { Venda } from "@/types";
 import { numero } from "./itens-venda";
 import { Confirmacao } from "./confirmacao";
 import { FORMAS } from "./rotulos";
+import { NotasDaVenda } from "@/components/fiscal/notas-venda";
+import { useConfiguracaoFiscal, useNotasDaVenda } from "@/components/fiscal/rotulos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +20,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { FileDown, FileText, PackageCheck, Receipt, Undo2, XCircle } from "lucide-react";
 
 type Acao = "faturar" | "nota" | "cancelar" | "entregar" | "devolver" | null;
+/** Como sai o documento no faturamento. */
+type Modo = "nfe" | "externa" | "sem";
 
 /** Pedido confirmado em diante: o que foi vendido, em que pé está e o que ainda se pode fazer. */
 export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Venda) => void }) {
@@ -26,31 +30,59 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
   const [chave, setChave] = useState("");
   const [devolucao, setDevolucao] = useState<Record<number, string>>({});
   const [motivo, setMotivo] = useState("");
+  const [modo, setModo] = useState<Modo>("sem");
+  const [devolucaoNfe, setDevolucaoNfe] = useState(true);
+  const { data: fiscal } = useConfiguracaoFiscal();
+  const { data: notas } = useNotasDaVenda(venda.id);
 
   const paraCnpj = venda.cliente?.cpfCnpj?.length === 14;
   const faturada = venda.status === "FATURADA" || venda.status === "ENTREGUE";
+  const nfeDisponivel = fiscal?.ativo === true && venda.cliente != null;
+  const nfeNaDevolucao = fiscal?.ativo === true && venda.documento === "NOTA_SISTEMA" && devolucaoNfe;
+  // Enquanto a SEFAZ não responde, a venda não muda
+  const processando = notas?.content.some((n) => n.status === "PROCESSANDO") ?? false;
 
   function fechar() {
     setAcao(null);
     setChave("");
     setDevolucao({});
     setMotivo("");
+    setDevolucaoNfe(true);
   }
+
+  function abrirFaturamento() {
+    setModo(nfeDisponivel && paraCnpj ? "nfe" : paraCnpj ? "externa" : "sem");
+    setAcao("faturar");
+  }
+
+  const itensDevolvidos = () => Object.entries(devolucao)
+    .filter(([, q]) => q.trim() !== "")
+    .map(([id, q]) => ({ vendaItemId: Number(id), quantidade: numero(q) }));
+
+  // NF-e pelo sistema: pedir só grava; o resultado chega no painel de notas
+  const emitir = useMutation({
+    mutationFn: (tipo: "venda" | "devolucao") => tipo === "venda"
+      ? api.post(`/api/notas-fiscais/venda/${venda.id}`)
+      : api.post(`/api/notas-fiscais/devolucao/${venda.id}`, { motivo: motivo.trim() || null, itens: itensDevolvidos() }),
+    onSuccess: (_, tipo) => {
+      toast.success(tipo === "venda"
+        ? "NF-e enviada para a SEFAZ. O estoque baixa quando ela for autorizada."
+        : "NF-e de devolução enviada. Os itens entram no estoque quando ela for autorizada.");
+      fechar();
+      qc.invalidateQueries({ queryKey: ["notas-fiscais"] });
+    },
+    onError: (e) => toast.error(mensagemErro(e, "Não foi possível pedir a NF-e")),
+  });
 
   const executar = useMutation({
     mutationFn: (tipo: Exclude<Acao, null>) => {
       const url = `/api/vendas/${venda.id}`;
       switch (tipo) {
-        case "faturar": return api.post<Venda>(`${url}/faturar`, { chaveNota: chave.trim() || null });
+        case "faturar": return api.post<Venda>(`${url}/faturar`, { chaveNota: modo === "externa" ? chave.trim() : null });
         case "nota": return api.post<Venda>(`${url}/nota`, { chaveNota: chave.trim() });
         case "cancelar": return api.post<Venda>(`${url}/cancelar`);
         case "entregar": return api.post<Venda>(`${url}/entregar`);
-        case "devolver": return api.post<Venda>(`${url}/devolucao`, {
-          motivo: motivo.trim() || null,
-          itens: Object.entries(devolucao)
-            .filter(([, q]) => q.trim() !== "")
-            .map(([id, q]) => ({ vendaItemId: Number(id), quantidade: numero(q) })),
-        });
+        case "devolver": return api.post<Venda>(`${url}/devolucao`, { motivo: motivo.trim() || null, itens: itensDevolvidos() });
       }
     },
     onSuccess: ({ data }, tipo) => {
@@ -87,8 +119,11 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           {FORMAS[venda.formaPagamento]}{venda.prazoDias != null && ` em ${venda.prazoDias} dias`}
         </Info>
         <Info rotulo="Nota">
-          {venda.documento === "NOTA_EXTERNA" && venda.chaveNota
-            ? <span className="font-mono text-xs">{formatarChave(venda.chaveNota)}</span>
+          {venda.chaveNota
+            ? <>
+                <span className="font-mono text-xs">{formatarChave(venda.chaveNota)}</span>
+                <div className="text-slate-500">{venda.documento === "NOTA_SISTEMA" ? "NF-e emitida pelo sistema" : "Emitida fora do sistema"}</div>
+              </>
             : venda.documento === "SEM_NOTA" ? "Sem nota" : "—"}
         </Info>
         <Info rotulo="Histórico">
@@ -134,6 +169,8 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         </Table>
       </div>
 
+      <NotasDaVenda vendaId={venda.id} />
+
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="text-sm text-slate-600 space-y-1">
           {venda.desconto > 0 && (
@@ -142,7 +179,8 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           <div className="text-lg font-bold text-slate-900">Total <span className="font-mono">{formatarMoeda(venda.total)}</span></div>
           {venda.valorDevolvido > 0 && <div className="text-amber-700">Devolvido {formatarMoeda(venda.valorDevolvido)}</div>}
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {processando && <span className="text-sm text-amber-700">NF-e na SEFAZ: aguarde a resposta.</span>}
           {venda.status !== "CANCELADA" && !venda.balcao && (
             <Button variant="outline" onClick={() => baixarArquivo(`/api/vendas/${venda.id}/pdf`, `pedido-${venda.numero}.pdf`)}>
               <FileDown size={16} className="mr-2" />Separação e entrega (PDF)
@@ -150,8 +188,10 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           )}
           {venda.status === "CONFIRMADA" && (
             <>
-              <Button variant="outline" onClick={() => setAcao("cancelar")}><XCircle size={16} className="mr-2" />Cancelar pedido</Button>
-              <Button className="bg-blue-700 hover:bg-blue-800" onClick={() => setAcao("faturar")}>
+              <Button variant="outline" disabled={processando} onClick={() => setAcao("cancelar")}>
+                <XCircle size={16} className="mr-2" />Cancelar pedido
+              </Button>
+              <Button className="bg-blue-700 hover:bg-blue-800" disabled={processando} onClick={abrirFaturamento}>
                 <Receipt size={16} className="mr-2" />Faturar
               </Button>
             </>
@@ -160,7 +200,9 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
             <Button variant="outline" onClick={() => setAcao("nota")}><FileText size={16} className="mr-2" />Informar nota</Button>
           )}
           {faturada && (
-            <Button variant="outline" onClick={() => setAcao("devolver")}><Undo2 size={16} className="mr-2" />Devolução</Button>
+            <Button variant="outline" disabled={processando} onClick={() => setAcao("devolver")}>
+              <Undo2 size={16} className="mr-2" />Devolução
+            </Button>
           )}
           {venda.status === "FATURADA" && (
             <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setAcao("entregar")}>
@@ -173,11 +215,26 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
       <Confirmacao
         aberto={acao === "faturar"}
         titulo={`Faturar a venda nº ${venda.numero}`}
-        descricao="O estoque físico baixa agora e a reserva sai. Se a nota foi emitida fora do sistema, informe a chave."
-        acao="Faturar" ocupado={executar.isPending}
-        onConfirmar={() => executar.mutate("faturar")} onFechar={fechar}
+        descricao={modo === "nfe"
+          ? "A NF-e vai para a SEFAZ. O estoque baixa quando ela for autorizada; até lá o pedido segue reservado."
+          : "O estoque físico baixa agora e a reserva sai."}
+        acao={modo === "nfe" ? "Emitir NF-e" : "Faturar"}
+        ocupado={executar.isPending || emitir.isPending || (modo === "externa" && chave.trim() === "")}
+        onConfirmar={() => (modo === "nfe" ? emitir.mutate("venda") : executar.mutate("faturar"))} onFechar={fechar}
       >
-        <CampoChave chave={chave} onChange={setChave} obrigatoria={paraCnpj} />
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Documento da venda</legend>
+          <OpcaoModo valor="nfe" atual={modo} onChange={setModo} disabled={!nfeDisponivel}
+            titulo="Emitir NF-e pelo sistema"
+            detalhe={!fiscal?.ativo ? "A emissão não está configurada." : !venda.cliente ? "NF-e precisa de cliente no pedido."
+              : fiscal.ambiente !== "PRODUCAO" ? `Ambiente de ${fiscal.ambiente === "HOMOLOGACAO" ? "homologação" : "simulação"}: sem valor fiscal.`
+              : "Vai para a SEFAZ e por e-mail ao cliente."} />
+          <OpcaoModo valor="externa" atual={modo} onChange={setModo}
+            titulo="Nota emitida fora do sistema" detalhe="Informe a chave de acesso do DANFE." />
+          <OpcaoModo valor="sem" atual={modo} onChange={setModo} disabled={paraCnpj}
+            titulo="Sem nota" detalhe={paraCnpj ? "Venda para CNPJ precisa de nota." : "Pessoa física: vale a DASN-Simei."} />
+        </fieldset>
+        {modo === "externa" && <CampoChave chave={chave} onChange={setChave} />}
       </Confirmacao>
 
       <Confirmacao
@@ -187,7 +244,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         acao="Salvar chave" ocupado={executar.isPending || chave.trim() === ""}
         onConfirmar={() => executar.mutate("nota")} onFechar={fechar}
       >
-        <CampoChave chave={chave} onChange={setChave} obrigatoria />
+        <CampoChave chave={chave} onChange={setChave} />
       </Confirmacao>
 
       <Confirmacao
@@ -209,8 +266,9 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         aberto={acao === "devolver"}
         titulo="Devolução do cliente"
         descricao="Informe quanto voltou de cada item. O que voltar entra de novo no estoque."
-        acao="Registrar devolução" ocupado={executar.isPending || !devolucaoValida}
-        onConfirmar={() => executar.mutate("devolver")} onFechar={fechar}
+        acao={nfeNaDevolucao ? "Emitir NF-e de devolução" : "Registrar devolução"}
+        ocupado={executar.isPending || emitir.isPending || !devolucaoValida}
+        onConfirmar={() => (nfeNaDevolucao ? emitir.mutate("devolucao") : executar.mutate("devolver"))} onFechar={fechar}
       >
         <div className="space-y-2">
           {venda.itens.map((i) => {
@@ -237,6 +295,18 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           {venda.documento === "NOTA_EXTERNA" && (
             <p className="text-xs text-amber-700">A venda teve nota: a nota de devolução também é emitida fora do sistema.</p>
           )}
+          {venda.documento === "NOTA_SISTEMA" && fiscal?.ativo && (
+            <label className="flex items-start gap-2 pt-1 text-sm">
+              <input type="checkbox" className="mt-0.5" checked={devolucaoNfe} onChange={(e) => setDevolucaoNfe(e.target.checked)} />
+              <span>
+                Emitir NF-e de devolução
+                <span className="block text-xs text-slate-500">
+                  Referencia a NF-e da venda. Os itens entram no estoque quando ela for autorizada.
+                  Se o cliente emitiu a nota dele, desmarque.
+                </span>
+              </span>
+            </label>
+          )}
         </div>
       </Confirmacao>
     </div>
@@ -252,15 +322,30 @@ function Info({ rotulo, children }: { rotulo: string; children: React.ReactNode 
   );
 }
 
-function CampoChave({ chave, onChange, obrigatoria }: { chave: string; onChange: (v: string) => void; obrigatoria: boolean }) {
+function OpcaoModo({ valor, atual, onChange, titulo, detalhe, disabled = false }: {
+  valor: Modo; atual: Modo; onChange: (m: Modo) => void; titulo: string; detalhe: string; disabled?: boolean;
+}) {
+  return (
+    <label className={`flex items-start gap-3 rounded-md border p-3 text-sm ${disabled ? "opacity-50" : "cursor-pointer"}
+      ${atual === valor ? "border-blue-600 bg-blue-50" : ""}`}>
+      <input type="radio" name="modo-faturamento" className="mt-0.5" value={valor} checked={atual === valor}
+        disabled={disabled} onChange={() => onChange(valor)} />
+      <span>
+        <span className="font-medium">{titulo}</span>
+        <span className="block text-xs text-slate-500">{detalhe}</span>
+      </span>
+    </label>
+  );
+}
+
+function CampoChave({ chave, onChange }: { chave: string; onChange: (v: string) => void }) {
   return (
     <div className="space-y-1">
-      <Label htmlFor="chave-nota">Chave da nota {obrigatoria ? "" : "(opcional)"}</Label>
+      <Label htmlFor="chave-nota">Chave da nota</Label>
       <Input
         id="chave-nota" className="font-mono text-xs" placeholder="44 caracteres do DANFE"
         value={chave} onChange={(e) => onChange(e.target.value)}
       />
-      {obrigatoria && !chave.trim() && <p className="text-xs text-amber-700">Venda para CNPJ precisa de nota.</p>}
     </div>
   );
 }

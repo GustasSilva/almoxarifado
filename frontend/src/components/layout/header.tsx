@@ -11,6 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/balcao": "Balcão",
   "/dashboard/vendas": "Vendas",
   "/dashboard/vendas/novo": "Novo orçamento",
+  "/dashboard/notas-fiscais": "Notas fiscais",
   "/dashboard/produtos": "Produtos",
   "/dashboard/movimentacoes": "Movimentações",
   "/dashboard/entradas": "Entrada por XML",

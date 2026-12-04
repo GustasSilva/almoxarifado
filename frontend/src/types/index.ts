@@ -5,7 +5,7 @@ export type StatusNotaEntrada = "PENDENTE" | "LANCADA";
 export type MotivoMovimentacao =
   | "COMPRA" | "DEVOLUCAO_FORNECEDOR" | "DEVOLUCAO_CLIENTE"
   | "TRANSFERENCIA" | "USO_INTERNO" | "AJUSTE_INVENTARIO"
-  | "PERDA" | "VENDA" | "OUTRO";
+  | "PERDA" | "VENDA" | "ESTORNO_VENDA" | "OUTRO";
 
 export interface Usuario {
   id: number;
@@ -240,7 +240,7 @@ export interface InventarioResponse {
 
 export type StatusVenda = "ORCAMENTO" | "CONFIRMADA" | "FATURADA" | "ENTREGUE" | "CANCELADA";
 export type FormaPagamento = "DINHEIRO" | "PIX" | "DEBITO" | "CREDITO" | "PRAZO";
-export type DocumentoVenda = "SEM_NOTA" | "NOTA_EXTERNA";
+export type DocumentoVenda = "SEM_NOTA" | "NOTA_EXTERNA" | "NOTA_SISTEMA";
 
 export interface VendaResumo {
   id: number;
@@ -287,4 +287,68 @@ export interface Venda {
   entregueEm?: string | null;
   canceladoEm?: string | null;
   itens: VendaItem[];
+}
+
+export type StatusNotaFiscal = "PROCESSANDO" | "AUTORIZADA" | "REJEITADA" | "CANCELADA";
+export type AmbienteFiscal = "PRODUCAO" | "HOMOLOGACAO" | "SIMULACAO";
+export type FinalidadeNota = "VENDA" | "DEVOLUCAO";
+
+export interface ConfiguracaoFiscal {
+  ativo: boolean;
+  provedor: string;
+  ambiente?: AmbienteFiscal | null;
+}
+
+export interface NotaFiscalResumo {
+  id: number;
+  vendaId: number;
+  vendaNumero: number;
+  finalidade: FinalidadeNota;
+  status: StatusNotaFiscal;
+  ambiente: AmbienteFiscal;
+  numero?: number | null;
+  serie?: number | null;
+  chave?: string | null;
+  destinatario: string;
+  valorTotal: number;
+  mensagem?: string | null;
+  criadoEm: string;
+  autorizadaEm?: string | null;
+}
+
+export interface EventoNotaFiscal {
+  id: number;
+  tipo: "CANCELAMENTO" | "CARTA_CORRECAO";
+  sequencia?: number | null;
+  texto: string;
+  mensagem?: string | null;
+  temXml: boolean;
+  temPdf: boolean;
+  criadoPor: string;
+  criadoEm: string;
+}
+
+export interface NotaFiscal {
+  id: number;
+  vendaId: number;
+  finalidade: FinalidadeNota;
+  status: StatusNotaFiscal;
+  ambiente: AmbienteFiscal;
+  provedor: string;
+  numero?: number | null;
+  serie?: number | null;
+  chave?: string | null;
+  protocolo?: string | null;
+  destinatario: string;
+  valorTotal: number;
+  mensagem?: string | null;
+  temDanfe: boolean;
+  temXml: boolean;
+  emailDestino?: string | null;
+  emailEnviadoEm?: string | null;
+  criadoPor: string;
+  criadoEm: string;
+  autorizadaEm?: string | null;
+  canceladaEm?: string | null;
+  eventos: EventoNotaFiscal[];
 }

@@ -8,3 +8,10 @@ jwt:
 admin:
   email: ""
   senha: ""
+
+# Simulador no lugar da API; o ciclo do worker roda à mão nos testes
+fiscal:
+  provedor: simulado
+  webhook-token: token-do-webhook-de-teste
+  worker:
+    ativo: false

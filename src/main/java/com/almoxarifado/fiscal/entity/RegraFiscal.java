@@ -33,6 +33,9 @@ public class RegraFiscal {
 
     private String cfop;
 
+    @Column(name = "cst_pis_cofins")
+    private String cstPisCofins;
+
     /** Norma de onde a regra saiu. */
     private String fonte;
 }

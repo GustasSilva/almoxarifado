@@ -50,3 +50,17 @@ logging:
 
 cors:
   allowed-origins: ${CORS_ORIGINS:http://localhost:3000}
+
+# Emissão de NF-e. Sem FISCAL_PROVEDOR, a emissão fica desligada.
+fiscal:
+  # focus, simulado (teste, sem valor fiscal) ou vazio
+  provedor: ${FISCAL_PROVEDOR:}
+  focus:
+    # homologacao ou producao
+    ambiente: ${FOCUS_AMBIENTE:homologacao}
+    token: ${FOCUS_TOKEN:}
+  # Token que a API fiscal manda no cabeçalho X-Fiscal-Token do webhook
+  webhook-token: ${FISCAL_WEBHOOK_TOKEN:}
+  worker:
+    ativo: true
+    intervalo-ms: 3000
