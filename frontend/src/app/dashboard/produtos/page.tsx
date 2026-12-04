@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { mensagemErro } from "@/lib/erro";
-import { formatarMoeda, numeroOuNulo } from "@/lib/formato";
+import { formatarMoeda, formatarQuantidade, numeroOuNulo } from "@/lib/formato";
 import { UNIDADES } from "@/lib/unidades";
 import { Produto, Categoria, Page } from "@/types";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Campo } from "@/components/cadastro/campo";
 import { Plus, Pencil, Power } from "lucide-react";
 
-type FormData = Omit<Produto, "id" | "categoriaNome" | "estoqueAtual" | "ativo">;
+type FormData = Omit<Produto, "id" | "categoriaNome" | "estoqueAtual" | "estoqueReservado" | "estoqueDisponivel" | "ativo">;
 
 /** Tabela de origem da mercadoria da NF-e; a posição é o código. */
 const ORIGENS = [
@@ -109,7 +109,7 @@ export default function ProdutosPage() {
               <TableHead>Nome</TableHead>
               <TableHead>Categoria</TableHead>
               <TableHead>UN</TableHead>
-              <TableHead className="text-right">Estoque</TableHead>
+              <TableHead className="text-right" title="Físico; com reserva, mostra também o reservado e o disponível">Estoque</TableHead>
               <TableHead className="text-right">Mínimo</TableHead>
               <TableHead className="text-right">Custo</TableHead>
               <TableHead className="text-right">Venda</TableHead>
@@ -129,7 +129,12 @@ export default function ProdutosPage() {
                 <TableCell className="text-sm text-slate-500">{p.categoriaNome ?? <span className="text-slate-300">—</span>}</TableCell>
                 <TableCell>{p.unidadeMedida}</TableCell>
                 <TableCell className={`text-right font-medium ${p.estoqueAtual < p.estoqueMinimo ? "text-red-500" : ""}`}>
-                  {p.estoqueAtual}
+                  {formatarQuantidade(p.estoqueAtual)}
+                  {p.estoqueReservado > 0 && (
+                    <div className="text-xs font-normal text-amber-700 whitespace-nowrap" title="Reservado para pedidos confirmados">
+                      {formatarQuantidade(p.estoqueReservado)} reserv. · {formatarQuantidade(p.estoqueDisponivel)} disp.
+                    </div>
+                  )}
                 </TableCell>
                 <TableCell className="text-right text-slate-500">{p.estoqueMinimo}</TableCell>
                 <TableCell className="text-right">

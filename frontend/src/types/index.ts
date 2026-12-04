@@ -79,6 +79,10 @@ export interface Produto {
   categoriaNome?: string;
   unidadeMedida: string;
   estoqueAtual: number;
+  /** Separado para pedidos confirmados. */
+  estoqueReservado: number;
+  /** Físico menos reservado: o que ainda pode ser vendido. */
+  estoqueDisponivel: number;
   estoqueMinimo: number;
   precoCusto?: number | null;
   precoVenda?: number | null;
@@ -102,6 +106,8 @@ export interface Movimentacao {
   estoqueAntes: number;
   estoqueDepois: number;
   observacao?: string;
+  /** Venda 12, NF-e 345, Inventário... */
+  numeroDocumento?: string | null;
   produto: { id: number; nome: string; codigo: string };
   usuario: { id: number; nome: string };
   criadoEm: string;
@@ -230,4 +236,55 @@ export interface ComprasDoAno {
 export interface InventarioResponse {
   ajustados: number;
   semDiferenca: number;
+}
+
+export type StatusVenda = "ORCAMENTO" | "CONFIRMADA" | "FATURADA" | "ENTREGUE" | "CANCELADA";
+export type FormaPagamento = "DINHEIRO" | "PIX" | "DEBITO" | "CREDITO" | "PRAZO";
+export type DocumentoVenda = "SEM_NOTA" | "NOTA_EXTERNA";
+
+export interface VendaResumo {
+  id: number;
+  numero: number;
+  status: StatusVenda;
+  balcao: boolean;
+  clienteNome?: string | null;
+  formaPagamento: FormaPagamento;
+  total: number;
+  quantidadeItens: number;
+  criadoEm: string;
+  faturadoEm?: string | null;
+}
+
+export interface VendaItem {
+  id: number;
+  produto: { id: number; codigo: string; nome: string; unidadeMedida: string; gtin?: string | null };
+  quantidade: number;
+  precoUnitario: number;
+  valorTotal: number;
+  quantidadeDevolvida: number;
+}
+
+export interface Venda {
+  id: number;
+  numero: number;
+  status: StatusVenda;
+  balcao: boolean;
+  cliente?: { id: number; nome: string; cpfCnpj?: string | null } | null;
+  formaPagamento: FormaPagamento;
+  prazoDias?: number | null;
+  subtotal: number;
+  desconto: number;
+  total: number;
+  valorDevolvido: number;
+  validoAte?: string | null;
+  observacao?: string | null;
+  documento?: DocumentoVenda | null;
+  chaveNota?: string | null;
+  criadoPor: string;
+  criadoEm: string;
+  confirmadoEm?: string | null;
+  faturadoEm?: string | null;
+  entregueEm?: string | null;
+  canceladoEm?: string | null;
+  itens: VendaItem[];
 }

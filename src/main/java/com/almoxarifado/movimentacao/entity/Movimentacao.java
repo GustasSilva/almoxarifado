@@ -63,6 +63,10 @@ public class Movimentacao {
     @Column(name = "nota_entrada_id")
     private Long notaEntradaId;
 
+    /** Venda que gerou a movimentação: baixa no faturamento ou devolução do cliente. */
+    @Column(name = "venda_id")
+    private Long vendaId;
+
     @Column(name = "estoque_antes", precision = 10, scale = 3)
     private BigDecimal estoqueAntes;
 

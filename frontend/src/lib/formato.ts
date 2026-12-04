@@ -32,7 +32,7 @@ export function formatarDataHora(dataHora?: string | null) {
 
 /** Chave de acesso em blocos de 4, como no DANFE. */
 export function formatarChave(chave: string) {
-  return chave.replace(/(\d{4})(?=\d)/g, "$1 ");
+  return chave.replace(/(.{4})(?=.)/g, "$1 ");
 }
 
 /** Quantidade sem zeros sobrando: 2.0000 -> 2, 12.5 -> 12,5. */

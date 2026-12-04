@@ -41,6 +41,14 @@ public class ProdutoService {
     }
 
     @Transactional(readOnly = true)
+    public ProdutoResponse buscarPorLeitura(String valor) {
+        return produtoRepository.buscarPorLeitura(valor.trim())
+                .filter(Produto::getAtivo)
+                .map(ProdutoResponse::from)
+                .orElseThrow(() -> new ResourceNotFoundException("Nenhum produto ativo com o código " + valor.trim() + "."));
+    }
+
+    @Transactional(readOnly = true)
     public List<ProdutoResponse> listarAbaixoDoMinimo() {
         return produtoRepository.findAbaixoDoEstoqueMinimo()
                 .stream()

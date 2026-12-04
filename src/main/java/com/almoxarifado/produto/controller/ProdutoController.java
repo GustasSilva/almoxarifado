@@ -46,6 +46,12 @@ public class ProdutoController {
         return produtoService.buscarPorCodigo(codigo);
     }
 
+    @GetMapping("/leitura/{valor}")
+    @Operation(summary = "Buscar produto ativo pelo código de barras (GTIN) ou pelo código interno")
+    public ProdutoResponse buscarPorLeitura(@PathVariable String valor) {
+        return produtoService.buscarPorLeitura(valor);
+    }
+
     @GetMapping("/alertas/estoque-minimo")
     @Operation(summary = "Listar produtos abaixo do estoque mínimo")
     public List<ProdutoResponse> abaixoDoMinimo() {

@@ -18,6 +18,11 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
 
     Optional<Produto> findByGtin(String gtin);
 
+    /** Leitor de código de barras: tenta o GTIN e depois o código interno. */
+    default Optional<Produto> buscarPorLeitura(String valor) {
+        return findByGtin(valor).or(() -> findByCodigo(valor));
+    }
+
     @Query("SELECT p FROM Produto p WHERE p.ativo = true AND p.estoqueAtual < p.estoqueMinimo")
     List<Produto> findAbaixoDoEstoqueMinimo();
 

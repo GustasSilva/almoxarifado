@@ -8,6 +8,9 @@ import Cookies from "js-cookie";
 
 const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
+  "/dashboard/balcao": "Balcão",
+  "/dashboard/vendas": "Vendas",
+  "/dashboard/vendas/novo": "Novo orçamento",
   "/dashboard/produtos": "Produtos",
   "/dashboard/movimentacoes": "Movimentações",
   "/dashboard/entradas": "Entrada por XML",

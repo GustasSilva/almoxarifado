@@ -73,6 +73,11 @@ public class Produto {
     @Builder.Default
     private BigDecimal estoqueAtual = BigDecimal.ZERO;
 
+    /** Separado para vendas confirmadas e ainda não faturadas. */
+    @Column(name = "estoque_reservado", nullable = false, precision = 10, scale = 3)
+    @Builder.Default
+    private BigDecimal estoqueReservado = BigDecimal.ZERO;
+
     @Column(name = "estoque_minimo", nullable = false, precision = 10, scale = 3)
     @Builder.Default
     private BigDecimal estoqueMinimo = BigDecimal.ZERO;
@@ -98,6 +103,11 @@ public class Produto {
     @PrePersist
     void preencherUnidadeCompra() {
         if (unidadeCompra == null) unidadeCompra = unidadeMedida;
+    }
+
+    /** O que ainda pode ser vendido: físico menos o reservado. */
+    public BigDecimal getEstoqueDisponivel() {
+        return estoqueAtual.subtract(estoqueReservado);
     }
 
     public boolean estaBaixoEstoqueMinimo() {

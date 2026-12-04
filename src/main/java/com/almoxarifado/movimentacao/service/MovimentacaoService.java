@@ -36,8 +36,22 @@ public class MovimentacaoService {
     private final FornecedorRepository fornecedorRepository;
     private final UsuarioRepository usuarioRepository;
 
+    /** Lançamento manual. Venda e devolução de cliente passam pela venda, que liga o estoque ao pedido. */
     @Transactional
     public MovimentacaoResponse registrar(MovimentacaoRequest request) {
+        if (request.motivo() == MotivoMovimentacao.VENDA || request.motivo() == MotivoMovimentacao.DEVOLUCAO_CLIENTE) {
+            throw new BusinessException("Venda e devolução de cliente se registram na tela de Vendas.");
+        }
+        if (request.tipo() == TipoMovimentacao.SAIDA) {
+            var produto = produtoRepository.findByIdComLock(request.produtoId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Produto", request.produtoId()));
+            if (produto.getEstoqueReservado().signum() > 0
+                    && request.quantidade().compareTo(produto.getEstoqueDisponivel()) > 0) {
+                throw new BusinessException("Só %s disponível: %s está reservado para pedidos confirmados."
+                        .formatted(produto.getEstoqueDisponivel().max(java.math.BigDecimal.ZERO).stripTrailingZeros().toPlainString(),
+                                produto.getEstoqueReservado().stripTrailingZeros().toPlainString()));
+            }
+        }
         return MovimentacaoResponse.from(movimentar(request, null));
     }
 
@@ -47,6 +61,11 @@ public class MovimentacaoService {
      */
     @Transactional
     public Movimentacao movimentar(MovimentacaoRequest request, Long notaEntradaId) {
+        return movimentar(request, notaEntradaId, null);
+    }
+
+    @Transactional
+    public Movimentacao movimentar(MovimentacaoRequest request, Long notaEntradaId, Long vendaId) {
         var produto = produtoRepository.findByIdComLock(request.produtoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Produto", request.produtoId()));
 
@@ -87,6 +106,7 @@ public class MovimentacaoService {
                 .observacao(request.observacao())
                 .numeroDocumento(request.numeroDocumento())
                 .notaEntradaId(notaEntradaId)
+                .vendaId(vendaId)
                 .build();
 
         if (request.fornecedorId() != null) {

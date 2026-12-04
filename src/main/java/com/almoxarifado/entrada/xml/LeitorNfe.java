@@ -1,5 +1,6 @@
 package com.almoxarifado.entrada.xml;
 
+import com.almoxarifado.shared.documento.ChaveAcesso;
 import com.almoxarifado.shared.documento.Documento;
 import com.almoxarifado.shared.endereco.Endereco;
 import com.almoxarifado.shared.exception.BusinessException;
@@ -111,22 +112,10 @@ public final class LeitorNfe {
     private static String chave(Element infNFe, Element infProt) {
         String id = infNFe.getAttribute("Id");
         String chave = id.startsWith("NFe") ? id.substring(3) : "";
-        if (!chave.matches("\\d{44}") || !chave.equals(texto(infProt, "chNFe")) || !digitoConfere(chave)) {
+        if (!ChaveAcesso.valida(chave) || !chave.equals(texto(infProt, "chNFe"))) {
             throw new BusinessException("A chave de acesso da nota é inválida.");
         }
         return chave;
-    }
-
-    static boolean digitoConfere(String chave) {
-        int soma = 0;
-        int peso = 2;
-        for (int i = 42; i >= 0; i--) {
-            soma += (chave.charAt(i) - '0') * peso;
-            peso = peso == 9 ? 2 : peso + 1;
-        }
-        int resto = soma % 11;
-        int digito = resto < 2 ? 0 : 11 - resto;
-        return digito == chave.charAt(43) - '0';
     }
 
     private static LocalDate dataEmissao(Element ide) {

@@ -27,9 +27,10 @@ const schema = z.object({
 });
 type FormData = z.infer<typeof schema>;
 
+// Venda e devolução de cliente entram pela tela de Vendas
 const MOTIVOS = [
-  "COMPRA", "DEVOLUCAO_FORNECEDOR", "DEVOLUCAO_CLIENTE",
-  "TRANSFERENCIA", "USO_INTERNO", "AJUSTE_INVENTARIO", "PERDA", "VENDA", "OUTRO",
+  "COMPRA", "DEVOLUCAO_FORNECEDOR",
+  "TRANSFERENCIA", "USO_INTERNO", "AJUSTE_INVENTARIO", "PERDA", "OUTRO",
 ];
 
 const MOTIVO_LABEL: Record<string, string> = {
@@ -124,7 +125,10 @@ export default function MovimentacoesPage() {
                   <p className="font-medium text-sm">{m.produto.nome}</p>
                   <p className="text-xs text-slate-400">{m.produto.codigo}</p>
                 </TableCell>
-                <TableCell className="text-sm">{MOTIVO_LABEL[m.motivo] ?? m.motivo}</TableCell>
+                <TableCell className="text-sm">
+                  {MOTIVO_LABEL[m.motivo] ?? m.motivo}
+                  {m.numeroDocumento && <div className="text-xs text-slate-500">{m.numeroDocumento}</div>}
+                </TableCell>
                 <TableCell className="text-right font-mono">{m.quantidade}</TableCell>
                 <TableCell className="text-right">
                   {formatarMoeda(m.valorTotal)}
