@@ -162,6 +162,7 @@ export default function ClientesPage() {
                 </Campo>
                 <Campo label="Limite de crédito (R$)" className="col-span-3">
                   <Input type="number" min={0} step="0.01" {...register("limiteCredito", numeroOuNulo)} />
+                  <p className="text-xs text-slate-500">Zero: sem limite. Parcela vencida bloqueia a venda a prazo de qualquer jeito.</p>
                 </Campo>
               </div>
               <EnderecoCampos />

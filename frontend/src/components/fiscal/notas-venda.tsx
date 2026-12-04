@@ -35,7 +35,7 @@ export function NotasDaVenda({ vendaId }: { vendaId: number }) {
       anteriores.current[n.id] = n.status;
     }
     if (mudou) {
-      for (const k of ["vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard"]) qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ["vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard", "caixa", "titulos"]) qc.invalidateQueries({ queryKey: [k] });
     }
   }, [data, qc]);
 
@@ -88,7 +88,7 @@ function CartaoNota({ resumo }: { resumo: NotaFiscalResumo }) {
         email: "E-mail enviado.",
       }[tipo]);
       setAcao(null);
-      for (const k of ["notas-fiscais", "vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard"]) {
+      for (const k of ["notas-fiscais", "vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard", "caixa", "titulos"]) {
         qc.invalidateQueries({ queryKey: [k] });
       }
     },

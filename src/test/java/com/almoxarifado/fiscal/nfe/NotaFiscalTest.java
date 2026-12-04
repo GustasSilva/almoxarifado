@@ -42,6 +42,10 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.almoxarifado.financeiro.dto.BaixaRequest;
+import com.almoxarifado.financeiro.dto.TituloResponse;
+import com.almoxarifado.financeiro.entity.MeioPagamento;
+import com.almoxarifado.financeiro.entity.StatusTitulo;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -73,6 +77,9 @@ class NotaFiscalTest {
     @Autowired ClienteRepository clienteRepository;
     @Autowired EmpresaRepository empresaRepository;
     @Autowired UsuarioRepository usuarioRepository;
+    @Autowired com.almoxarifado.financeiro.service.CaixaService caixaService;
+    @Autowired com.almoxarifado.financeiro.service.TituloService titulos;
+    @Autowired com.almoxarifado.financeiro.repository.CaixaMovimentoRepository caixaMovimentoRepository;
     @Autowired ObjectMapper json;
 
     private Empresa empresa;
@@ -83,6 +90,7 @@ class NotaFiscalTest {
     @BeforeEach
     void preparar() {
         usuarioRepository.save(Usuario.builder().nome("Estoque").email("estoque@teste.com").senha("x").build());
+        caixaService.abrir(BigDecimal.ZERO);
         empresa = new Empresa();
         empresa.setRazaoSocial("Loja Teste");
         empresa.setCnpj(CNPJ_LOJA);
@@ -280,9 +288,56 @@ class NotaFiscalTest {
                 .filter(m -> vendaId.equals(m.getVendaId()) && m.getMotivo() == MotivoMovimentacao.ESTORNO_VENDA))
                 .hasSize(1);
 
+        // O PIX da venda volta ao cliente pelo caixa
+        assertThat(caixaMovimentoRepository.findByVendaIdOrderById(vendaId))
+                .extracting(m -> m.getTipo() + " " + m.getValor().toPlainString())
+                .containsExactly("VENDA 171.60", "ESTORNO -171.60");
+
         // Daí o pedido pode ser cancelado de vez, e a reserva sai
         vendas.cancelar(vendaId);
         assertSaldos(cimento, "10", "0");
+    }
+
+    @Test
+    void cancelarNfeAPrazoDerrubaAsParcelasSeNadaFoiPago() {
+        var aPrazo = vendas.criarOrcamento(new VendaRequest(construtora.getId(), FormaPagamento.PRAZO, 30, null, null, null,
+                List.of(item(cimento, "2", "50.00")), 2));
+        vendas.confirmar(aPrazo.id());
+        var nota = autorizada(aPrazo.id());
+        var parcelas = titulos.daVenda(aPrazo.id());
+        assertThat(parcelas).hasSize(2);
+        assertThat(caixaMovimentoRepository.findByVendaIdOrderById(aPrazo.id())).isEmpty();
+
+        titulos.baixar(parcelas.getFirst().id(), new BaixaRequest(null, new BigDecimal("10.00"), null, null, MeioPagamento.PIX, null));
+        assertThatThrownBy(() -> notas.cancelar(nota.id(), "Cliente desistiu da compra no mesmo dia"))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("parcela recebida");
+        assertThat(nota(nota.id()).status()).isEqualTo(StatusNotaFiscal.AUTORIZADA);
+
+        var baixa = titulos.buscar(parcelas.getFirst().id()).baixas().getFirst();
+        titulos.estornarBaixa(parcelas.getFirst().id(), baixa.id());
+        notas.cancelar(nota.id(), "Cliente desistiu da compra no mesmo dia");
+        assertThat(titulos.daVenda(aPrazo.id())).extracting(TituloResponse::status)
+                .containsOnly(StatusTitulo.CANCELADO);
+    }
+
+    @Test
+    void nfeAVistaPedeCaixaAbertoNoPedidoMasAAutorizacaoNaoPara() {
+        Long vendaId = confirmada(construtora, item(cimento, "1", "42.90"));
+        caixaService.fechar(BigDecimal.ZERO, null);
+        assertThatThrownBy(() -> notas.emitirVenda(vendaId))
+                .isInstanceOf(BusinessException.class).hasMessageContaining("Abra o caixa");
+
+        caixaService.abrir(BigDecimal.ZERO);
+        var nota = notas.emitirVenda(vendaId);
+        caixaService.fechar(BigDecimal.ZERO, null);
+        processador.rodarCiclo();
+        autorizar(nota.id());
+
+        // Autorizada com o caixa fechado: o dinheiro fica registrado fora de caixa, sem perder a venda
+        assertThat(caixaMovimentoRepository.findByVendaIdOrderById(vendaId)).singleElement().satisfies(m -> {
+            assertThat(m.getCaixaId()).isNull();
+            assertThat(m.getValor()).isEqualByComparingTo("42.90");
+        });
     }
 
     @Test

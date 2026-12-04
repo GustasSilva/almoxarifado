@@ -3,6 +3,7 @@ package com.almoxarifado.entrada.service;
 import com.almoxarifado.auth.entity.Usuario;
 import com.almoxarifado.auth.repository.UsuarioRepository;
 import com.almoxarifado.empresa.service.EmpresaService;
+import com.almoxarifado.financeiro.service.TituloService;
 import com.almoxarifado.entrada.dto.ComprasDoAnoResponse;
 import com.almoxarifado.entrada.dto.LancamentoRequest;
 import com.almoxarifado.entrada.dto.NotaEntradaResponse;
@@ -57,6 +58,7 @@ public class NotaEntradaService {
     private final UsuarioRepository usuarioRepository;
     private final EmpresaService empresaService;
     private final MovimentacaoService movimentacaoService;
+    private final TituloService tituloService;
 
     @Transactional
     public NotaEntradaResponse importar(byte[] arquivo) {
@@ -190,6 +192,9 @@ public class NotaEntradaService {
         nota.setStatus(StatusNotaEntrada.LANCADA);
         nota.setLancadaPor(usuarioLogado());
         nota.setLancadaEm(LocalDateTime.now());
+        // Contas a pagar: uma por duplicata do XML
+        var duplicatas = LeitorNfe.ler(nota.getXml().getBytes(java.nio.charset.StandardCharsets.UTF_8)).duplicatas();
+        tituloService.gerarDaNotaEntrada(nota, duplicatas, nota.getLancadaPor());
         return NotaEntradaResponse.from(nota);
     }
 

@@ -22,8 +22,17 @@ public record VendaRequest(
         @Size(max = 500)
         String observacao,
         @NotEmpty(message = "Inclua ao menos um item")
-        List<@Valid Item> itens
+        List<@Valid Item> itens,
+        /** A prazo: uma parcela a cada prazoDias. Vazio é uma só. */
+        @Min(value = 1, message = "No mínimo 1 parcela")
+        @Max(value = 12, message = "No máximo 12 parcelas")
+        Integer parcelas
 ) {
+    public VendaRequest(Long clienteId, FormaPagamento formaPagamento, Integer prazoDias, BigDecimal desconto,
+                        LocalDate validoAte, String observacao, List<Item> itens) {
+        this(clienteId, formaPagamento, prazoDias, desconto, validoAte, observacao, itens, null);
+    }
+
     public record Item(
             @NotNull(message = "Produto obrigatório")
             Long produtoId,

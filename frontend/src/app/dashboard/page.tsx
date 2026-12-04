@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package, TrendingUp, AlertTriangle, DollarSign } from "lucide-react";
+import { CartoesFinanceiros } from "@/components/mei/cartoes-dashboard";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Legend,
@@ -99,6 +100,8 @@ export default function DashboardPage() {
           fg="text-amber-600"
         />
       </div>
+
+      <CartoesFinanceiros />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <Card className="col-span-2">

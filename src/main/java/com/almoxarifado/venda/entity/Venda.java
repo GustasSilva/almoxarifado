@@ -45,6 +45,9 @@ public class Venda {
     @Column(name = "prazo_dias")
     private Integer prazoDias;
 
+    /** Venda a prazo: quantas parcelas, uma a cada prazoDias. */
+    private Integer parcelas;
+
     @Column(nullable = false, precision = 15, scale = 2)
     private BigDecimal subtotal = BigDecimal.ZERO;
 
@@ -89,4 +92,16 @@ public class Venda {
     @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("ordem")
     private List<VendaItem> itens = new ArrayList<>();
+
+    /**
+     * Valor líquido de uma quantidade do item, com o desconto da venda rateado pelo valor:
+     * é o que conta na receita e o que volta ao cliente na devolução.
+     */
+    public BigDecimal valorLiquido(VendaItem item, BigDecimal quantidade) {
+        BigDecimal bruto = quantidade.multiply(item.getPrecoUnitario());
+        if (subtotal.signum() == 0) {
+            return BigDecimal.ZERO.setScale(2);
+        }
+        return bruto.multiply(total).divide(subtotal, 2, java.math.RoundingMode.HALF_UP);
+    }
 }

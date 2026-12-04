@@ -12,6 +12,8 @@ import { numero } from "./itens-venda";
 import { Confirmacao } from "./confirmacao";
 import { FORMAS } from "./rotulos";
 import { NotasDaVenda } from "@/components/fiscal/notas-venda";
+import { AvisoCaixaFechado } from "@/components/financeiro/rotulos";
+import { ParcelasDaVenda } from "@/components/financeiro/parcelas-venda";
 import { useConfiguracaoFiscal, useNotasDaVenda } from "@/components/fiscal/rotulos";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -95,7 +97,9 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
       };
       toast.success(mensagens[tipo]);
       fechar();
-      for (const k of ["vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard"]) qc.invalidateQueries({ queryKey: [k] });
+      for (const k of ["vendas", "produtos-todos", "produtos", "movimentacoes", "dashboard", "caixa", "titulos"]) {
+        qc.invalidateQueries({ queryKey: [k] });
+      }
       onMudou(data);
     },
     onError: (e) => toast.error(mensagemErro(e, "Não foi possível concluir")),
@@ -116,7 +120,10 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
             : "Consumidor não identificado"}
         </Info>
         <Info rotulo="Pagamento">
-          {FORMAS[venda.formaPagamento]}{venda.prazoDias != null && ` em ${venda.prazoDias} dias`}
+          {FORMAS[venda.formaPagamento]}
+          {venda.prazoDias != null && (venda.parcelas ?? 1) > 1
+            ? ` em ${venda.parcelas} parcelas, a cada ${venda.prazoDias} dias`
+            : venda.prazoDias != null && ` em ${venda.prazoDias} dias`}
         </Info>
         <Info rotulo="Nota">
           {venda.chaveNota
@@ -169,7 +176,12 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         </Table>
       </div>
 
+      {venda.status === "CONFIRMADA" && venda.formaPagamento !== "PRAZO" && <AvisoCaixaFechado acao="faturar esta venda à vista" />}
+      {faturada && venda.formaPagamento !== "PRAZO" && <AvisoCaixaFechado acao="registrar devolução, com o dinheiro voltando pelo caixa" />}
+
       <NotasDaVenda vendaId={venda.id} />
+
+      {faturada && venda.formaPagamento === "PRAZO" && <ParcelasDaVenda vendaId={venda.id} />}
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="text-sm text-slate-600 space-y-1">

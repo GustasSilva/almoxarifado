@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { CheckCircle2 } from "lucide-react";
+import { AvisoCaixaFechado } from "@/components/financeiro/rotulos";
 
 const FORMAS_BALCAO: FormaPagamento[] = ["DINHEIRO", "PIX", "DEBITO", "CREDITO"];
 
@@ -54,7 +55,7 @@ export default function BalcaoPage() {
       setDesconto("");
       setRecebido("");
       setChave("");
-      for (const k of ["produtos-todos", "produtos", "movimentacoes", "vendas", "dashboard"]) {
+      for (const k of ["produtos-todos", "produtos", "movimentacoes", "vendas", "dashboard", "caixa"]) {
         qc.invalidateQueries({ queryKey: [k] });
       }
     },
@@ -64,6 +65,8 @@ export default function BalcaoPage() {
   const pronto = itensValidos(itens) && !descontoInvalido && (troco == null || troco >= 0) && !finalizar.isPending;
 
   return (
+    <div className="space-y-4">
+    <AvisoCaixaFechado />
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <ItensVenda itens={itens} onChange={setItens} produtos={produtos?.content ?? []} autoFocus />
 
@@ -133,6 +136,7 @@ export default function BalcaoPage() {
           </p>
         )}
       </div>
+    </div>
     </div>
   );
 }

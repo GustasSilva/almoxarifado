@@ -57,6 +57,7 @@ class VendaTest {
     @Autowired ClienteRepository clienteRepository;
     @Autowired EmpresaRepository empresaRepository;
     @Autowired UsuarioRepository usuarioRepository;
+    @Autowired com.almoxarifado.financeiro.service.CaixaService caixaService;
 
     private Produto cimento;
     private Produto areia;
@@ -64,6 +65,7 @@ class VendaTest {
     @BeforeEach
     void preparar() {
         usuarioRepository.save(Usuario.builder().nome("Estoque").email("estoque@teste.com").senha("x").build());
+        caixaService.abrir(BigDecimal.ZERO);
         var empresa = new Empresa();
         empresa.setRazaoSocial("Loja Teste");
         empresa.setCnpj(CNPJ_LOJA);

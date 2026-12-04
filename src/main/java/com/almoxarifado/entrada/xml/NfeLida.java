@@ -16,8 +16,12 @@ public record NfeLida(
         String cnpjDestinatario,
         BigDecimal valorProdutos,
         BigDecimal valorTotal,
-        List<Item> itens
+        List<Item> itens,
+        /** Parcelas de cobrança (grupo cobr/dup). Vazio quando a nota não traz. */
+        List<Duplicata> duplicatas
 ) {
+    public record Duplicata(String numero, LocalDate vencimento, BigDecimal valor) {}
+
     public record Emitente(String cnpj, String razaoSocial, String inscricaoEstadual, String telefone, Endereco endereco) {}
 
     public record Item(

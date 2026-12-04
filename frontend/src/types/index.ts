@@ -30,6 +30,7 @@ export interface Fornecedor {
   email?: string;
   telefone?: string;
   endereco?: Endereco;
+  ativo?: boolean;
 }
 
 export interface Endereco {
@@ -272,6 +273,7 @@ export interface Venda {
   cliente?: { id: number; nome: string; cpfCnpj?: string | null } | null;
   formaPagamento: FormaPagamento;
   prazoDias?: number | null;
+  parcelas?: number | null;
   subtotal: number;
   desconto: number;
   total: number;
@@ -351,4 +353,124 @@ export interface NotaFiscal {
   autorizadaEm?: string | null;
   canceladaEm?: string | null;
   eventos: EventoNotaFiscal[];
+}
+
+// ---------- financeiro ----------
+
+export type MeioPagamento = "DINHEIRO" | "PIX" | "DEBITO" | "CREDITO" | "BOLETO" | "TRANSFERENCIA";
+export type TipoMovimentoCaixa = "VENDA" | "RECEBIMENTO" | "DEVOLUCAO" | "ESTORNO" | "SUPRIMENTO" | "SANGRIA" | "PAGAMENTO";
+
+export interface CaixaMovimento {
+  id: number;
+  tipo: TipoMovimentoCaixa;
+  meio: MeioPagamento;
+  valor: number;
+  descricao: string;
+  vendaId?: number | null;
+  tituloId?: number | null;
+  usuario: string;
+  criadoEm: string;
+}
+
+export interface Caixa {
+  id: number;
+  status: "ABERTO" | "FECHADO";
+  valorInicial: number;
+  abertoPor: string;
+  abertoEm: string;
+  totalPorMeio: Partial<Record<MeioPagamento, number>>;
+  dinheiroEsperado: number;
+  valorContado?: number | null;
+  diferenca?: number | null;
+  observacao?: string | null;
+  fechadoPor?: string | null;
+  fechadoEm?: string | null;
+  movimentos: CaixaMovimento[];
+}
+
+export type TipoTitulo = "RECEBER" | "PAGAR";
+export type StatusTitulo = "ABERTO" | "PAGO" | "CANCELADO";
+
+export interface BaixaTitulo {
+  id: number;
+  tipo: "PAGAMENTO" | "DEVOLUCAO";
+  data: string;
+  valor: number;
+  juros: number;
+  desconto: number;
+  meio?: MeioPagamento | null;
+  observacao?: string | null;
+  usuario: string;
+  criadoEm: string;
+  estornadaEm?: string | null;
+  estornadaPor?: string | null;
+}
+
+export interface Titulo {
+  id: number;
+  tipo: TipoTitulo;
+  status: StatusTitulo;
+  vencido: boolean;
+  descricao: string;
+  clienteId?: number | null;
+  clienteNome?: string | null;
+  fornecedorId?: number | null;
+  fornecedorNome?: string | null;
+  vendaId?: number | null;
+  notaEntradaId?: number | null;
+  parcela: number;
+  totalParcelas: number;
+  documento?: string | null;
+  emissao: string;
+  vencimento: string;
+  valor: number;
+  valorBaixado: number;
+  saldo: number;
+  quitadoEm?: string | null;
+  criadoPor: string;
+  criadoEm: string;
+  baixas: BaixaTitulo[];
+}
+
+export interface ResumoTitulos {
+  emAberto: number;
+  vencido: number;
+  venceEm7Dias: number;
+}
+
+// ---------- MEI ----------
+
+export type FaixaMei = "NORMAL" | "ATENCAO" | "PERTO" | "PASSOU" | "PASSOU_MUITO";
+export type FaixaCompras = "NORMAL" | "ATENCAO" | "PASSOU";
+
+export interface MesMei {
+  mes: number;
+  semDocumento: number;
+  comDocumento: number;
+  devolucoes: number;
+  receita: number;
+  compras: number;
+}
+
+export interface PainelMei {
+  ano: number;
+  regime: string;
+  inicioAtividade: string;
+  anoDeInicio: boolean;
+  mesInicial: number;
+  meses: number;
+  limiteAnual: number;
+  fonteLimite: string;
+  limiteDeOutroAno: boolean;
+  limite: number;
+  receita: number;
+  percentual: number;
+  faixa: FaixaMei;
+  restante: number;
+  projecao?: number | null;
+  compras: number;
+  percentualCompras?: number | null;
+  regraComprasVale: boolean;
+  faixaCompras: FaixaCompras;
+  mensal: MesMei[];
 }

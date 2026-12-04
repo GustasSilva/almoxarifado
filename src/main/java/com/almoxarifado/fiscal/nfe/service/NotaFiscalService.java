@@ -79,7 +79,9 @@ public class NotaFiscalService {
         }
         exigirSemProcessamento(venda);
         String referencia = referencia("venda", venda);
-        NotaFiscal nota = nova(venda, FinalidadeNota.VENDA, montador.venda(venda, referencia));
+        var dados = montador.venda(venda, referencia);
+        vendaService.exigirPagamentoPossivel(venda);
+        NotaFiscal nota = nova(venda, FinalidadeNota.VENDA, dados);
         return NotaFiscalResponse.from(nota);
     }
 
@@ -95,7 +97,9 @@ public class NotaFiscalService {
                     + "Registre a devolução sem nota.");
         }
         String referencia = referencia("devolucao", venda);
-        NotaFiscal nota = nova(venda, FinalidadeNota.DEVOLUCAO, montador.devolucao(venda, itens, referencia));
+        var dados = montador.devolucao(venda, itens, referencia);
+        vendaService.exigirCaixaParaDevolucao(venda);
+        NotaFiscal nota = nova(venda, FinalidadeNota.DEVOLUCAO, dados);
         nota.getItensDevolvidos().putAll(itens);
         nota.setObservacao(Texto.vazioParaNulo(request.motivo()));
         return NotaFiscalResponse.from(nota);
@@ -118,7 +122,7 @@ public class NotaFiscalService {
             throw new BusinessException("Passou o prazo de 24 horas para cancelar. Emita a NF-e de devolução.");
         }
         Venda venda = vendaService.travar(nota.getVendaId());
-        vendaService.exigirSemDevolucao(venda);
+        vendaService.exigirEstornoPossivel(venda);
         Usuario usuario = usuarioLogado();
 
         String texto = justificativa.trim();

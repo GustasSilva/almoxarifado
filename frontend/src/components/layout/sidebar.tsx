@@ -7,13 +7,17 @@ import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Package, ArrowLeftRight, FileText,
   Tag, Truck, LogOut, Users, Building2, FileInput, ClipboardCheck, ShoppingCart, Receipt, FileCheck,
+  Wallet, HandCoins, Gauge,
 } from "lucide-react";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/balcao", label: "Balcão", icon: ShoppingCart },
+  { href: "/dashboard/caixa", label: "Caixa", icon: Wallet },
   { href: "/dashboard/vendas", label: "Vendas", icon: Receipt },
   { href: "/dashboard/notas-fiscais", label: "Notas fiscais", icon: FileCheck },
+  { href: "/dashboard/contas", label: "Contas", icon: HandCoins },
+  { href: "/dashboard/mei", label: "Painel do MEI", icon: Gauge },
   { href: "/dashboard/produtos", label: "Produtos", icon: Package },
   { href: "/dashboard/movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
   { href: "/dashboard/entradas", label: "Entrada por XML", icon: FileInput },

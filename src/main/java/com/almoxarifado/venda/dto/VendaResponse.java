@@ -20,6 +20,7 @@ public record VendaResponse(
         ClienteResumo cliente,
         FormaPagamento formaPagamento,
         Integer prazoDias,
+        Integer parcelas,
         BigDecimal subtotal,
         BigDecimal desconto,
         BigDecimal total,
@@ -55,17 +56,18 @@ public record VendaResponse(
         return new VendaResponse(
                 v.getId(), v.getNumero(), v.getStatus(), v.getBalcao(),
                 c == null ? null : new ClienteResumo(c.getId(), c.getNome(), c.getCpfCnpj()),
-                v.getFormaPagamento(), v.getPrazoDias(), v.getSubtotal(), v.getDesconto(), v.getTotal(),
+                v.getFormaPagamento(), v.getPrazoDias(), v.getParcelas(), v.getSubtotal(), v.getDesconto(), v.getTotal(),
                 valorDevolvido(v), v.getValidoAte(), v.getObservacao(), v.getDocumento(), v.getChaveNota(),
                 v.getCriadoPor().getNome(), v.getCriadoEm(), v.getConfirmadoEm(), v.getFaturadoEm(),
                 v.getEntregueEm(), v.getCanceladoEm(),
                 v.getItens().stream().map(Item::from).toList());
     }
 
-    /** Pelo preço de venda de cada item, sem o rateio do desconto. */
+    /** Com o desconto da venda rateado: é o que volta ao cliente. */
     static BigDecimal valorDevolvido(Venda v) {
         return v.getItens().stream()
-                .map(i -> i.getQuantidadeDevolvida().multiply(i.getPrecoUnitario()))
+                .filter(i -> i.getQuantidadeDevolvida().signum() > 0)
+                .map(i -> v.valorLiquido(i, i.getQuantidadeDevolvida()))
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
     }

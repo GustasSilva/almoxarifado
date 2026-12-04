@@ -26,6 +26,7 @@ class NfeDeTeste {
     String antesDaRaiz = "";
 
     private final List<String> dets = new ArrayList<>();
+    private final List<String> dups = new ArrayList<>();
     private BigDecimal vProd = BigDecimal.ZERO;
     private BigDecimal vNF = BigDecimal.ZERO;
 
@@ -63,6 +64,11 @@ class NfeDeTeste {
         return this;
     }
 
+    NfeDeTeste duplicata(String numero, String vencimento, String valor) {
+        dups.add("<dup><nDup>%s</nDup><dVenc>%s</dVenc><vDup>%s</vDup></dup>".formatted(numero, vencimento, valor));
+        return this;
+    }
+
     String chave() {
         String aamm = emissao.substring(2, 4) + emissao.substring(5, 7);
         String base = "52" + aamm + emitente + mod + "001" + "%09d".formatted(numero) + "1" + "12345678";
@@ -92,7 +98,7 @@ class NfeDeTeste {
                 <fone>6200000000</fone></enderEmit><IE>101234567</IE><CRT>3</CRT></emit>\
                 <dest><CNPJ>{destinatario}</CNPJ><xNome>Loja Teste</xNome><indIEDest>9</indIEDest></dest>\
                 {dets}<total><ICMSTot><vBC>0.00</vBC><vICMS>0.00</vICMS><vProd>{vProd}</vProd><vNF>{vNF}</vNF>\
-                </ICMSTot></total><transp><modFrete>0</modFrete></transp></infNFe></NFe>"""
+                </ICMSTot></total><transp><modFrete>0</modFrete></transp>{cobr}</infNFe></NFe>"""
                 .replace("{chave}", chave)
                 .replace("{mod}", mod)
                 .replace("{numero}", String.valueOf(numero))
@@ -104,6 +110,7 @@ class NfeDeTeste {
                 .replace("{emitente}", emitente)
                 .replace("{destinatario}", destinatario)
                 .replace("{dets}", String.join("", dets))
+                .replace("{cobr}", dups.isEmpty() ? "" : "<cobr>" + String.join("", dups) + "</cobr>")
                 .replace("{vProd}", vProd.setScale(2).toPlainString())
                 .replace("{vNF}", vNF.setScale(2).toPlainString());
         if (semProtocolo) {

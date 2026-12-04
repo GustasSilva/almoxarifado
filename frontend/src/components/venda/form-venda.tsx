@@ -34,6 +34,7 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
   const [itens, setItens] = useState<ItemEditavel[]>(() => itensDaVenda(venda));
   const [forma, setForma] = useState<FormaPagamento>(venda?.formaPagamento ?? "PIX");
   const [prazo, setPrazo] = useState(venda?.prazoDias != null ? String(venda.prazoDias) : "");
+  const [parcelas, setParcelas] = useState(venda?.parcelas != null ? String(venda.parcelas) : "1");
   const [validade, setValidade] = useState(venda?.validoAte ?? "");
   const [desconto, setDesconto] = useState(venda && venda.desconto > 0 ? paraCampo(venda.desconto, "preco") : "");
   const [observacao, setObservacao] = useState(venda?.observacao ?? "");
@@ -58,11 +59,13 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
   const valorDesconto = desconto.trim() === "" ? 0 : numero(desconto);
   const descontoInvalido = !Number.isFinite(valorDesconto) || valorDesconto < 0 || valorDesconto > subtotal;
   const prazoInvalido = prazo.trim() !== "" && !(Number.isInteger(numero(prazo)) && numero(prazo) >= 0);
+  const parcelasInvalidas = forma === "PRAZO" && !(Number.isInteger(numero(parcelas)) && numero(parcelas) >= 1 && numero(parcelas) <= 12);
 
   const corpo = {
     clienteId: cliente?.id ?? null,
     formaPagamento: forma,
     prazoDias: forma === "PRAZO" && prazo.trim() !== "" ? numero(prazo) : null,
+    parcelas: forma === "PRAZO" && !parcelasInvalidas ? numero(parcelas) : null,
     desconto: Number.isFinite(valorDesconto) ? valorDesconto : 0,
     validoAte: validade || null,
     observacao: observacao.trim() || null,
@@ -70,7 +73,7 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
   };
   const [salvoComo, setSalvoComo] = useState(() => (venda ? JSON.stringify(corpo) : ""));
   const alterado = JSON.stringify(corpo) !== salvoComo;
-  const valido = itensValidos(itens) && !clienteInvalido && !descontoInvalido && !prazoInvalido
+  const valido = itensValidos(itens) && !clienteInvalido && !descontoInvalido && !prazoInvalido && !parcelasInvalidas
     && (forma !== "PRAZO" || cliente != null);
 
   function atualizarListas() {
@@ -147,13 +150,23 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
           {forma === "PRAZO" && !cliente && <p className="text-xs text-red-600">A prazo só para cliente cadastrado.</p>}
         </div>
         {forma === "PRAZO" ? (
-          <div className="space-y-1">
-            <Label htmlFor="prazo">Prazo (dias)</Label>
-            <Input
-              id="prazo" inputMode="numeric" aria-invalid={prazoInvalido}
-              placeholder={prazoCadastro ? `${prazoCadastro} (do cadastro)` : ""}
-              value={prazo} onChange={(e) => setPrazo(e.target.value)}
-            />
+          <div className="grid grid-cols-2 gap-2">
+            <div className="space-y-1">
+              <Label htmlFor="prazo">Prazo (dias)</Label>
+              <Input
+                id="prazo" inputMode="numeric" aria-invalid={prazoInvalido}
+                placeholder={prazoCadastro ? `${prazoCadastro} (do cadastro)` : ""}
+                value={prazo} onChange={(e) => setPrazo(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="parcelas">Parcelas</Label>
+              <Input
+                id="parcelas" inputMode="numeric" aria-invalid={parcelasInvalidas}
+                value={parcelas} onChange={(e) => setParcelas(e.target.value)}
+              />
+            </div>
+            <p className="col-span-2 text-xs text-slate-500">Uma parcela a cada prazo, contando do faturamento. Até 12.</p>
           </div>
         ) : <div className="hidden lg:block" />}
         <div className="space-y-1">

@@ -5,6 +5,10 @@ import com.almoxarifado.auth.repository.UsuarioRepository;
 import com.almoxarifado.cliente.entity.Cliente;
 import com.almoxarifado.cliente.repository.ClienteRepository;
 import com.almoxarifado.empresa.service.EmpresaService;
+import com.almoxarifado.financeiro.entity.MeioPagamento;
+import com.almoxarifado.financeiro.entity.TipoMovimentoCaixa;
+import com.almoxarifado.financeiro.service.CaixaService;
+import com.almoxarifado.financeiro.service.TituloService;
 import com.almoxarifado.fiscal.nfe.entity.StatusNotaFiscal;
 import com.almoxarifado.fiscal.nfe.repository.NotaFiscalRepository;
 import com.almoxarifado.movimentacao.dto.MovimentacaoRequest;
@@ -46,6 +50,10 @@ import java.util.TreeMap;
 @RequiredArgsConstructor
 public class VendaService {
 
+    private static final String SEM_CAIXA_NA_VENDA = "Abra o caixa antes de vender à vista: o dinheiro entra nele.";
+    private static final String SEM_CAIXA_NA_DEVOLUCAO = "Abra o caixa: o valor da devolução volta ao cliente por ele.";
+    private static final String SEM_CAIXA_NO_ESTORNO = "Abra o caixa: o valor da venda volta ao cliente por ele.";
+
     /** Orçamento sem validade informada vale por este prazo. */
     static final int VALIDADE_PADRAO_DIAS = 10;
 
@@ -57,6 +65,8 @@ public class VendaService {
     private final EmpresaService empresaService;
     private final PdfVendaService pdfService;
     private final NotaFiscalRepository notaFiscalRepository;
+    private final CaixaService caixaService;
+    private final TituloService tituloService;
 
     @Transactional(readOnly = true)
     public Page<VendaResumo> listar(StatusVenda status, Pageable pageable) {
@@ -102,6 +112,9 @@ public class VendaService {
     public VendaResponse confirmar(Long id) {
         Venda venda = travar(id);
         exigir(venda, StatusVenda.ORCAMENTO, "Só um orçamento pode ser confirmado.");
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            tituloService.exigirCredito(venda.getCliente(), venda.getTotal());
+        }
         for (var entrada : quantidadesPorProduto(venda).entrySet()) {
             Produto produto = travarProduto(entrada.getKey());
             exigirDisponivel(produto, entrada.getValue());
@@ -121,8 +134,9 @@ public class VendaService {
         Venda venda = travar(id);
         exigir(venda, StatusVenda.CONFIRMADA, "Confirme o pedido antes de faturar.");
         exigirSemNfeEmProcessamento(venda);
+        exigirPagamentoPossivel(venda);
         definirDocumento(venda, request == null ? null : request.chaveNota());
-        fecharFaturamento(venda, usuarioLogado());
+        fecharFaturamento(venda, usuarioLogado(), true);
         return VendaResponse.from(venda);
     }
 
@@ -136,7 +150,7 @@ public class VendaService {
         exigir(venda, StatusVenda.CONFIRMADA, "A venda nº " + venda.getNumero() + " não está mais confirmada.");
         venda.setDocumento(DocumentoVenda.NOTA_SISTEMA);
         venda.setChaveNota(chave);
-        fecharFaturamento(venda, usuario);
+        fecharFaturamento(venda, usuario, false);
     }
 
     /**
@@ -146,7 +160,7 @@ public class VendaService {
     @Transactional
     public void estornarFaturamentoPorNfe(Long vendaId, Usuario usuario) {
         Venda venda = travar(vendaId);
-        exigirSemDevolucao(venda);
+        exigirEstornoPossivel(venda);
         for (VendaItem item : venda.getItens()) {
             movimentacaoService.movimentar(new MovimentacaoRequest(
                     TipoMovimentacao.ENTRADA, MotivoMovimentacao.ESTORNO_VENDA, item.getProduto().getId(),
@@ -157,6 +171,13 @@ public class VendaService {
             Produto produto = travarProduto(entrada.getKey());
             produto.setEstoqueReservado(produto.getEstoqueReservado().add(entrada.getValue()));
         }
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            tituloService.cancelarDaVenda(venda.getId());
+        } else if (venda.getTotal().signum() > 0) {
+            caixaService.lancar(TipoMovimentoCaixa.ESTORNO, CaixaService.meio(venda.getFormaPagamento()),
+                    venda.getTotal().negate(), "Venda nº " + venda.getNumero() + ": NF-e cancelada", venda.getId(), null,
+                    usuario, SEM_CAIXA_NO_ESTORNO);
+        }
         venda.setStatus(StatusVenda.CONFIRMADA);
         venda.setDocumento(null);
         venda.setChaveNota(null);
@@ -164,14 +185,54 @@ public class VendaService {
         venda.setEntregueEm(null);
     }
 
-    /** Cancelar a NF-e desfaz a venda inteira: não dá se parte já voltou como devolução. */
-    public void exigirSemDevolucao(Venda venda) {
+    /**
+     * Cancelar a NF-e desfaz a venda inteira: não dá se parte já voltou como devolução, nem se alguma parcela
+     * já foi paga. Na venda à vista, o dinheiro volta pelo caixa, que precisa estar aberto.
+     */
+    public void exigirEstornoPossivel(Venda venda) {
         if (venda.getItens().stream().anyMatch(i -> i.getQuantidadeDevolvida().signum() > 0)) {
             throw new BusinessException("Esta venda já tem devolução registrada. Use a NF-e de devolução em vez do cancelamento.");
         }
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            tituloService.exigirParcelasSemPagamento(venda.getId());
+        } else if (venda.getTotal().signum() > 0) {
+            caixaService.exigirAberto(SEM_CAIXA_NO_ESTORNO);
+        }
     }
 
-    private void fecharFaturamento(Venda venda, Usuario usuario) {
+    /**
+     * Antes de faturar: venda a prazo passa pelo crédito do cliente; à vista, entra no caixa, que precisa estar aberto.
+     * Público para a NF-e conferir no pedido, antes de ir à SEFAZ.
+     */
+    public void exigirPagamentoPossivel(Venda venda) {
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            tituloService.exigirCredito(venda.getCliente(), venda.getTotal());
+        } else if (venda.getTotal().signum() > 0) {
+            caixaService.exigirAberto(SEM_CAIXA_NA_VENDA);
+        }
+    }
+
+    /** A devolução de venda à vista devolve o dinheiro pelo caixa. */
+    public void exigirCaixaParaDevolucao(Venda venda) {
+        if (venda.getFormaPagamento() != FormaPagamento.PRAZO) {
+            caixaService.exigirAberto(SEM_CAIXA_NA_DEVOLUCAO);
+        }
+    }
+
+    /**
+     * À vista: entra no caixa. A prazo: vira parcelas a receber.
+     * exigirCaixa falso só no processo de fundo da NF-e, que não pode ser recusado depois da autorização.
+     */
+    private void registrarPagamento(Venda venda, Usuario usuario, boolean exigirCaixa) {
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            tituloService.gerarDaVenda(venda, usuario);
+        } else if (venda.getTotal().signum() > 0) {
+            caixaService.lancar(TipoMovimentoCaixa.VENDA, CaixaService.meio(venda.getFormaPagamento()), venda.getTotal(),
+                    "Venda nº " + venda.getNumero(), venda.getId(), null, usuario, exigirCaixa ? SEM_CAIXA_NA_VENDA : null);
+        }
+    }
+
+    private void fecharFaturamento(Venda venda, Usuario usuario, boolean exigirCaixa) {
         for (var entrada : quantidadesPorProduto(venda).entrySet()) {
             Produto produto = travarProduto(entrada.getKey());
             produto.setEstoqueReservado(produto.getEstoqueReservado().subtract(entrada.getValue()).max(BigDecimal.ZERO));
@@ -179,6 +240,7 @@ public class VendaService {
         baixarEstoque(venda, usuario);
         venda.setStatus(StatusVenda.FATURADA);
         venda.setFaturadoEm(LocalDateTime.now());
+        registrarPagamento(venda, usuario, exigirCaixa);
     }
 
     /** Venda rápida: nasce faturada e entregue, sem passar por reserva. */
@@ -193,6 +255,7 @@ public class VendaService {
         for (var entrada : quantidadesPorProduto(venda).entrySet()) {
             exigirDisponivel(travarProduto(entrada.getKey()), entrada.getValue());
         }
+        exigirPagamentoPossivel(venda);
         venda.setNumero(vendaRepository.proximoNumero());
         vendaRepository.save(venda);
         baixarEstoque(venda, usuarioLogado());
@@ -200,6 +263,7 @@ public class VendaService {
         venda.setStatus(StatusVenda.ENTREGUE);
         venda.setFaturadoEm(agora);
         venda.setEntregueEm(agora);
+        registrarPagamento(venda, usuarioLogado(), true);
         return VendaResponse.from(venda);
     }
 
@@ -258,14 +322,14 @@ public class VendaService {
         Venda venda = travar(id);
         exigirSemNfeEmProcessamento(venda);
         registrarDevolucao(venda, conferirDevolucao(venda, request.itens()), Texto.vazioParaNulo(request.motivo()),
-                usuarioLogado());
+                usuarioLogado(), true);
         return VendaResponse.from(venda);
     }
 
     /** NF-e de devolução autorizada: o que ela leva volta ao estoque. Roda no worker fiscal. */
     @Transactional
     public void registrarDevolucaoPorNfe(Long vendaId, Map<Long, BigDecimal> itens, String motivo, Usuario usuario) {
-        registrarDevolucao(travar(vendaId), itens, motivo, usuario);
+        registrarDevolucao(travar(vendaId), itens, motivo, usuario, false);
     }
 
     /** Confere o pedido de devolução: devolve, por id do item da venda, quanto volta. */
@@ -294,7 +358,14 @@ public class VendaService {
         return conferidos;
     }
 
-    private void registrarDevolucao(Venda venda, Map<Long, BigDecimal> devolvidos, String motivo, Usuario usuario) {
+    /**
+     * A mercadoria volta ao estoque e o valor, com o desconto rateado, volta ao cliente: na venda a prazo,
+     * abatido das parcelas em aberto (o que já foi pago sai do caixa em dinheiro); à vista, pelo caixa,
+     * no mesmo meio da venda.
+     */
+    private void registrarDevolucao(Venda venda, Map<Long, BigDecimal> devolvidos, String motivo, Usuario usuario,
+                                    boolean exigirCaixa) {
+        BigDecimal valor = BigDecimal.ZERO;
         for (VendaItem item : venda.getItens()) {
             BigDecimal quantidade = devolvidos.get(item.getId());
             if (quantidade == null) continue;
@@ -302,6 +373,19 @@ public class VendaService {
                     TipoMovimentacao.ENTRADA, MotivoMovimentacao.DEVOLUCAO_CLIENTE, item.getProduto().getId(),
                     quantidade, item.getPrecoUnitario(), null, motivo, documento(venda)), null, venda.getId(), usuario);
             item.setQuantidadeDevolvida(item.getQuantidadeDevolvida().add(quantidade));
+            valor = valor.add(venda.valorLiquido(item, quantidade));
+        }
+        BigDecimal pelaGaveta = valor;
+        MeioPagamento meio = MeioPagamento.DINHEIRO;
+        if (venda.getFormaPagamento() == FormaPagamento.PRAZO) {
+            pelaGaveta = tituloService.abaterDevolucao(venda.getId(), valor, motivo, usuario);
+        } else {
+            meio = CaixaService.meio(venda.getFormaPagamento());
+        }
+        if (pelaGaveta.signum() > 0) {
+            caixaService.lancar(TipoMovimentoCaixa.DEVOLUCAO, meio, pelaGaveta.negate(),
+                    "Devolução da venda nº " + venda.getNumero(), venda.getId(), null, usuario,
+                    exigirCaixa ? SEM_CAIXA_NA_DEVOLUCAO : null);
         }
     }
 
@@ -319,6 +403,7 @@ public class VendaService {
         venda.setCliente(cliente);
         venda.setFormaPagamento(request.formaPagamento());
         venda.setPrazoDias(prazo(request, cliente));
+        venda.setParcelas(parcelas(request));
         venda.setObservacao(Texto.vazioParaNulo(request.observacao()));
         venda.setValidoAte(request.validoAte());
 
@@ -347,6 +432,13 @@ public class VendaService {
         venda.setSubtotal(subtotal);
         venda.setDesconto(desconto);
         venda.setTotal(subtotal.subtract(desconto));
+    }
+
+    private static Integer parcelas(VendaRequest request) {
+        if (request.formaPagamento() != FormaPagamento.PRAZO) {
+            return null;
+        }
+        return request.parcelas() == null ? 1 : request.parcelas();
     }
 
     /** A prazo só para cliente cadastrado; sem prazo informado, vale o do cadastro. */

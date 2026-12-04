@@ -7,6 +7,8 @@ import com.almoxarifado.empresa.entity.Empresa;
 import com.almoxarifado.empresa.entity.RegimeTributario;
 import com.almoxarifado.empresa.repository.EmpresaRepository;
 import com.almoxarifado.entrada.dto.LancamentoRequest;
+import com.almoxarifado.financeiro.entity.TipoTitulo;
+import com.almoxarifado.financeiro.repository.TituloRepository;
 import com.almoxarifado.entrada.dto.NotaEntradaResponse;
 import com.almoxarifado.entrada.entity.StatusNotaEntrada;
 import com.almoxarifado.entrada.repository.NotaEntradaRepository;
@@ -55,6 +57,7 @@ class EntradaXmlTest {
     @Autowired FornecedorRepository fornecedorRepository;
     @Autowired EmpresaRepository empresaRepository;
     @Autowired UsuarioRepository usuarioRepository;
+    @Autowired TituloRepository tituloRepository;
 
     private Produto parafuso;
 
@@ -170,6 +173,38 @@ class EntradaXmlTest {
         assertThat(mov.getNotaEntradaId()).isEqualTo(nota.id());
         assertThat(mov.getNumeroDocumento()).isEqualTo("NF-e 123");
         assertThat(mov.getFornecedor().getCnpj()).isEqualTo(NfeDeTeste.CNPJ_FORNECEDOR);
+    }
+
+    @Test
+    void lancarGeraUmaContaAPagarPorDuplicata() {
+        var nota = service.importar(new NfeDeTeste()
+                .item("P640", "PARAFUSO 6X40", null, "UN", "10", "30.00")
+                .duplicata("001", "2027-04-09", "150.00")
+                .duplicata("002", "2027-05-09", "150.00")
+                .bytes());
+        lancar(nota, parafuso, "1");
+
+        var contas = tituloRepository.findByNotaEntradaIdOrderByParcela(nota.id());
+        assertThat(contas).hasSize(2);
+        assertThat(contas.get(0).getTipo()).isEqualTo(TipoTitulo.PAGAR);
+        assertThat(contas.get(0).getDocumento()).isEqualTo("001");
+        assertThat(contas.get(0).getVencimento()).isEqualTo(LocalDate.of(2027, 4, 9));
+        assertThat(contas.get(1).getValor()).isEqualByComparingTo("150.00");
+        assertThat(contas.get(1).getTotalParcelas()).isEqualTo(2);
+        assertThat(contas.get(0).getFornecedor().getCnpj()).isEqualTo(NfeDeTeste.CNPJ_FORNECEDOR);
+        assertThat(contas.get(0).getDescricao()).isEqualTo("NF-e 123 de Distribuidora Exemplo Ltda");
+    }
+
+    @Test
+    void notaSemDuplicataViraUmaContaVencendoNaEmissao() {
+        var nota = service.importar(nfeComUmItem().bytes());
+        lancar(nota, parafuso, "1");
+
+        var contas = tituloRepository.findByNotaEntradaIdOrderByParcela(nota.id());
+        assertThat(contas).singleElement().satisfies(c -> {
+            assertThat(c.getValor()).isEqualByComparingTo("3.00");
+            assertThat(c.getVencimento()).isEqualTo(LocalDate.of(2027, 3, 10));
+        });
     }
 
     @Test

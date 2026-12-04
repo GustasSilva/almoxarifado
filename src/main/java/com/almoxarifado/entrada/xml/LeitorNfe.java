@@ -86,7 +86,8 @@ public final class LeitorNfe {
                 Documento.normalizar(texto(dest, "CNPJ")),
                 decimal(icmsTot, "vProd"),
                 decimal(icmsTot, "vNF"),
-                itens(infNFe));
+                itens(infNFe),
+                duplicatas(infNFe));
     }
 
     private static Document abrir(byte[] conteudo) {
@@ -184,6 +185,24 @@ public final class LeitorNfe {
                     custo));
         }
         return itens;
+    }
+
+    private static List<NfeLida.Duplicata> duplicatas(Element infNFe) {
+        Element cobr = filho(infNFe, "cobr");
+        if (cobr == null) return List.of();
+        NodeList dups = cobr.getElementsByTagNameNS(NS, "dup");
+        List<NfeLida.Duplicata> lista = new ArrayList<>();
+        for (int i = 0; i < dups.getLength(); i++) {
+            Element dup = (Element) dups.item(i);
+            LocalDate vencimento;
+            try {
+                vencimento = LocalDate.parse(obrigatorioTexto(dup, "dVenc"));
+            } catch (DateTimeParseException e) {
+                throw new BusinessException("Vencimento de duplicata inválido no XML.");
+            }
+            lista.add(new NfeLida.Duplicata(limitar(texto(dup, "nDup"), 60), vencimento, decimal(dup, "vDup")));
+        }
+        return lista;
     }
 
     private static int numeroItem(Element det) {
