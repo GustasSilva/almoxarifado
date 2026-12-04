@@ -6,13 +6,15 @@ import Cookies from "js-cookie";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard, Package, ArrowLeftRight, FileText,
-  Tag, Truck, LogOut, Users, Building2,
+  Tag, Truck, LogOut, Users, Building2, FileInput, ClipboardCheck,
 } from "lucide-react";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/dashboard/produtos", label: "Produtos", icon: Package },
   { href: "/dashboard/movimentacoes", label: "Movimentações", icon: ArrowLeftRight },
+  { href: "/dashboard/entradas", label: "Entrada por XML", icon: FileInput },
+  { href: "/dashboard/inventario", label: "Inventário", icon: ClipboardCheck },
   { href: "/dashboard/romaneios", label: "Romaneios", icon: FileText },
   { href: "/dashboard/categorias", label: "Categorias", icon: Tag },
   { href: "/dashboard/fornecedores", label: "Fornecedores", icon: Truck },
@@ -40,7 +42,7 @@ export function Sidebar() {
 
       <nav className="flex-1 py-3 space-y-0.5 px-3">
         {links.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href;
+          const active = pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
           return (
             <Link
               key={href}

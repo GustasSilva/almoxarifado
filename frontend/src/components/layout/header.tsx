@@ -10,6 +10,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard": "Dashboard",
   "/dashboard/produtos": "Produtos",
   "/dashboard/movimentacoes": "Movimentações",
+  "/dashboard/entradas": "Entrada por XML",
+  "/dashboard/inventario": "Inventário",
   "/dashboard/romaneios": "Romaneios",
   "/dashboard/categorias": "Categorias",
   "/dashboard/fornecedores": "Fornecedores",
@@ -37,7 +39,8 @@ const semInscricao = () => () => {};
 
 export function Header() {
   const pathname = usePathname();
-  const title = PAGE_TITLES[pathname] ?? "Dashboard";
+  // Subpáginas (ex.: /dashboard/entradas/12) usam o título da página de cima
+  const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[pathname.replace(/\/[^/]+$/, "")] ?? "Dashboard";
   const email = useSyncExternalStore(semInscricao, emailDoToken, () => "");
   const initials = getInitials(email);
 

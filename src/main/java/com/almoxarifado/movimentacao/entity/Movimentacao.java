@@ -59,6 +59,10 @@ public class Movimentacao {
     @Column(name = "numero_documento", length = 50)
     private String numeroDocumento;
 
+    /** Nota de entrada que gerou a movimentação, quando veio do XML. */
+    @Column(name = "nota_entrada_id")
+    private Long notaEntradaId;
+
     @Column(name = "estoque_antes", precision = 10, scale = 3)
     private BigDecimal estoqueAntes;
 

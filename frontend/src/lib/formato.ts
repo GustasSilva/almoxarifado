@@ -17,3 +17,26 @@ export function formatarMoeda(valor?: number | null) {
 export const numeroOuNulo = {
   setValueAs: (v: unknown) => (v === "" || v == null ? null : Number(v)),
 };
+
+/** Data sem hora (2027-03-10) em dd/mm/aaaa, sem passar pelo fuso. */
+export function formatarData(data?: string | null) {
+  if (!data) return "-";
+  const [ano, mes, dia] = data.slice(0, 10).split("-");
+  return `${dia}/${mes}/${ano}`;
+}
+
+export function formatarDataHora(dataHora?: string | null) {
+  if (!dataHora) return "-";
+  return new Date(dataHora).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+/** Chave de acesso em blocos de 4, como no DANFE. */
+export function formatarChave(chave: string) {
+  return chave.replace(/(\d{4})(?=\d)/g, "$1 ");
+}
+
+/** Quantidade sem zeros sobrando: 2.0000 -> 2, 12.5 -> 12,5. */
+export function formatarQuantidade(valor?: number | null) {
+  if (valor == null) return "-";
+  return valor.toLocaleString("pt-BR", { maximumFractionDigits: 4 });
+}

@@ -1,6 +1,7 @@
 export type Perfil = "ADMIN" | "OPERADOR" | "VISUALIZADOR";
 export type TipoMovimentacao = "ENTRADA" | "SAIDA";
 export type StatusRomaneio = "EMITIDA" | "CANCELADA";
+export type StatusNotaEntrada = "PENDENTE" | "LANCADA";
 export type MotivoMovimentacao =
   | "COMPRA" | "DEVOLUCAO_FORNECEDOR" | "DEVOLUCAO_CLIENTE"
   | "TRANSFERENCIA" | "USO_INTERNO" | "AJUSTE_INVENTARIO"
@@ -160,4 +161,73 @@ export interface DashboardResponse {
     estoqueAtual: number;
     estoqueMinimo: number;
   }[];
+}
+
+export interface NotaEntradaResumo {
+  id: number;
+  chave: string;
+  numero: number;
+  serie: number;
+  dataEmissao: string;
+  fornecedorId: number;
+  fornecedorNome: string;
+  fornecedorCnpj?: string;
+  valorTotal: number;
+  status: StatusNotaEntrada;
+  quantidadeItens: number;
+  criadoEm: string;
+}
+
+export interface NotaEntradaItem {
+  id: number;
+  numero: number;
+  codigoFornecedor: string;
+  descricao: string;
+  ncm?: string | null;
+  cest?: string | null;
+  gtin?: string | null;
+  cfop: string;
+  origem?: number | null;
+  unidade: string;
+  quantidade: number;
+  valorUnitario: number;
+  valorProdutos: number;
+  custoTotal: number;
+  produto?: {
+    id: number;
+    codigo: string;
+    nome: string;
+    unidadeMedida: string;
+    unidadeCompra: string;
+    fatorConversao: number;
+  } | null;
+  fator?: number | null;
+}
+
+export interface NotaEntrada {
+  id: number;
+  chave: string;
+  numero: number;
+  serie: number;
+  dataEmissao: string;
+  fornecedor: { id: number; razaoSocial: string; cnpj?: string };
+  valorProdutos: number;
+  valorTotal: number;
+  status: StatusNotaEntrada;
+  importadaPor: string;
+  criadoEm: string;
+  lancadaPor?: string | null;
+  lancadaEm?: string | null;
+  itens: NotaEntradaItem[];
+}
+
+export interface ComprasDoAno {
+  ano: number;
+  quantidadeNotas: number;
+  valorTotal: number;
+}
+
+export interface InventarioResponse {
+  ajustados: number;
+  semDiferenca: number;
 }

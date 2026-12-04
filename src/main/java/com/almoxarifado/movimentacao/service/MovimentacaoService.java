@@ -2,8 +2,11 @@ package com.almoxarifado.movimentacao.service;
 
 import com.almoxarifado.auth.repository.UsuarioRepository;
 import com.almoxarifado.fornecedor.repository.FornecedorRepository;
+import com.almoxarifado.movimentacao.dto.InventarioRequest;
+import com.almoxarifado.movimentacao.dto.InventarioResponse;
 import com.almoxarifado.movimentacao.dto.MovimentacaoRequest;
 import com.almoxarifado.movimentacao.dto.MovimentacaoResponse;
+import com.almoxarifado.movimentacao.entity.MotivoMovimentacao;
 import com.almoxarifado.movimentacao.entity.Movimentacao;
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
 import com.almoxarifado.movimentacao.repository.MovimentacaoRepository;
@@ -18,7 +21,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 
 @Service
@@ -32,6 +38,15 @@ public class MovimentacaoService {
 
     @Transactional
     public MovimentacaoResponse registrar(MovimentacaoRequest request) {
+        return MovimentacaoResponse.from(movimentar(request, null));
+    }
+
+    /**
+     * Único ponto que mexe no saldo: trava o produto, confere o saldo, recalcula o custo médio na compra
+     * e grava o histórico.
+     */
+    @Transactional
+    public Movimentacao movimentar(MovimentacaoRequest request, Long notaEntradaId) {
         var produto = produtoRepository.findByIdComLock(request.produtoId())
                 .orElseThrow(() -> new ResourceNotFoundException("Produto", request.produtoId()));
 
@@ -46,6 +61,11 @@ public class MovimentacaoService {
             }
             produto.setEstoqueAtual(estoqueAntes.subtract(request.quantidade()));
         } else {
+            if (request.motivo() == MotivoMovimentacao.COMPRA
+                    && request.precoUnitario() != null && request.precoUnitario().signum() > 0) {
+                produto.setPrecoCusto(custoMedio(estoqueAntes, produto.getPrecoCusto(),
+                        request.quantidade(), request.precoUnitario()));
+            }
             produto.setEstoqueAtual(estoqueAntes.add(request.quantidade()));
         }
 
@@ -66,6 +86,7 @@ public class MovimentacaoService {
                 .usuario(usuario)
                 .observacao(request.observacao())
                 .numeroDocumento(request.numeroDocumento())
+                .notaEntradaId(notaEntradaId)
                 .build();
 
         if (request.fornecedorId() != null) {
@@ -74,7 +95,52 @@ public class MovimentacaoService {
             movimentacao.setFornecedor(fornecedor);
         }
 
-        return MovimentacaoResponse.from(movimentacaoRepository.save(movimentacao));
+        return movimentacaoRepository.save(movimentacao);
+    }
+
+    /**
+     * Custo médio ponderado: o que já está em estoque pesa pelo custo antigo, a compra pelo custo novo.
+     * Sem saldo ou sem custo anterior, vale o custo da compra.
+     */
+    public static BigDecimal custoMedio(BigDecimal saldo, BigDecimal custoAtual,
+                                        BigDecimal quantidade, BigDecimal custoEntrada) {
+        if (custoAtual == null || saldo.signum() <= 0) {
+            return custoEntrada.setScale(4, RoundingMode.HALF_UP);
+        }
+        return saldo.multiply(custoAtual).add(quantidade.multiply(custoEntrada))
+                .divide(saldo.add(quantidade), 4, RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Inventário: para cada produto contado, lança a diferença entre a contagem e o saldo como ajuste.
+     * Produto sem diferença não gera movimentação.
+     */
+    @Transactional
+    public InventarioResponse inventario(InventarioRequest request) {
+        var ids = new HashSet<Long>();
+        for (var c : request.contagens()) {
+            if (!ids.add(c.produtoId())) {
+                throw new BusinessException("Produto repetido na contagem (id %d).".formatted(c.produtoId()));
+            }
+        }
+        var observacao = request.observacao() == null || request.observacao().isBlank()
+                ? "Contagem de inventário" : request.observacao().trim();
+        var feitas = new ArrayList<MovimentacaoResponse>();
+        int semDiferenca = 0;
+        for (var c : request.contagens()) {
+            var produto = produtoRepository.findByIdComLock(c.produtoId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Produto", c.produtoId()));
+            var diferenca = c.quantidadeContada().subtract(produto.getEstoqueAtual());
+            if (diferenca.signum() == 0) {
+                semDiferenca++;
+                continue;
+            }
+            var tipo = diferenca.signum() > 0 ? TipoMovimentacao.ENTRADA : TipoMovimentacao.SAIDA;
+            feitas.add(MovimentacaoResponse.from(movimentar(new MovimentacaoRequest(
+                    tipo, MotivoMovimentacao.AJUSTE_INVENTARIO, produto.getId(), diferenca.abs(),
+                    produto.getPrecoCusto(), null, observacao, "Inventário"), null)));
+        }
+        return new InventarioResponse(feitas.size(), semDiferenca, feitas);
     }
 
     @Transactional(readOnly = true)

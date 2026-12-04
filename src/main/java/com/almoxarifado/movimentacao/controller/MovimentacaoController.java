@@ -1,5 +1,7 @@
 package com.almoxarifado.movimentacao.controller;
 
+import com.almoxarifado.movimentacao.dto.InventarioRequest;
+import com.almoxarifado.movimentacao.dto.InventarioResponse;
 import com.almoxarifado.movimentacao.dto.MovimentacaoRequest;
 import com.almoxarifado.movimentacao.dto.MovimentacaoResponse;
 import com.almoxarifado.movimentacao.entity.TipoMovimentacao;
@@ -34,6 +36,12 @@ public class MovimentacaoController {
     @Operation(summary = "Registrar entrada ou saída de estoque")
     public MovimentacaoResponse registrar(@Valid @RequestBody MovimentacaoRequest request) {
         return movimentacaoService.registrar(request);
+    }
+
+    @PostMapping("/inventario")
+    @Operation(summary = "Lançar a contagem de inventário: ajusta o saldo de cada produto contado")
+    public InventarioResponse inventario(@Valid @RequestBody InventarioRequest request) {
+        return movimentacaoService.inventario(request);
     }
 
     @GetMapping("/{id}")
