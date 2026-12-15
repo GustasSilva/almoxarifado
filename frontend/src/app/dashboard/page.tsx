@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { DashboardResponse } from "@/types";
@@ -147,6 +148,9 @@ export default function DashboardPage() {
             <CardTitle className="text-sm font-semibold text-slate-600 uppercase tracking-wide flex items-center gap-2">
               <AlertTriangle size={14} className="text-amber-500" />
               Alertas de estoque
+              <Link href="/dashboard/compras" className="ml-auto text-xs font-medium normal-case tracking-normal text-blue-700 hover:underline">
+                Ver o que comprar
+              </Link>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">

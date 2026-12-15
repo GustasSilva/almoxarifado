@@ -474,3 +474,80 @@ export interface PainelMei {
   faixaCompras: FaixaCompras;
   mensal: MesMei[];
 }
+
+// ---------- Gestão ----------
+
+export type ClasseAbc = "A" | "B" | "C";
+
+export interface ItemAnalise {
+  produtoId: number;
+  codigo: string;
+  nome: string;
+  unidade: string;
+  categoria?: string | null;
+  classe: ClasseAbc;
+  quantidade: number;
+  receita: number;
+  participacao: number;
+  acumulado: number;
+  custo?: number | null;
+  margem?: number | null;
+  margemPercentual?: number | null;
+  giro?: number | null;
+  disponivel: number;
+  coberturaDias?: number | null;
+}
+
+export interface ProdutoParado {
+  produtoId: number;
+  codigo: string;
+  nome: string;
+  unidade: string;
+  estoque: number;
+  valorEstoque?: number | null;
+  ultimaVenda?: string | null;
+  ultimaCompra?: string | null;
+}
+
+export interface AnaliseProdutos {
+  inicio: string;
+  fim: string;
+  primeiraVenda?: string | null;
+  receita: number;
+  custo: number;
+  margem: number;
+  margemPercentual?: number | null;
+  receitaSemCusto: number;
+  classes: { classe: ClasseAbc; produtos: number; receita: number; participacao: number; margemPercentual?: number | null }[];
+  produtos: ItemAnalise[];
+  parados: ProdutoParado[];
+  valorParado: number;
+}
+
+export interface ItemSugestao {
+  produtoId: number;
+  codigo: string;
+  nome: string;
+  unidade: string;
+  motivo: "ABAIXO_DO_MINIMO" | "ACABOU" | "ACABA_ANTES";
+  disponivel: number;
+  minimo: number;
+  vendaPorDia: number;
+  coberturaDias?: number | null;
+  quantidade: number;
+  unidadeCompra: string;
+  quantidadeCompra: number;
+  fornecedorId?: number | null;
+  fornecedorNome?: string | null;
+  ultimoPreco?: number | null;
+  ultimaCompra?: string | null;
+  custoEstimado?: number | null;
+}
+
+export interface SugestaoCompra {
+  dias: number;
+  custoEstimado: number;
+  itensSemPreco: number;
+  itens: ItemSugestao[];
+  acabamAntes: ItemSugestao[];
+}

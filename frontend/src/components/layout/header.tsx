@@ -12,6 +12,8 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/caixa": "Caixa",
   "/dashboard/contas": "Contas a receber e a pagar",
   "/dashboard/mei": "Painel do MEI",
+  "/dashboard/analise": "Análise de produtos",
+  "/dashboard/compras": "Sugestão de compra",
   "/dashboard/vendas": "Vendas",
   "/dashboard/vendas/novo": "Novo orçamento",
   "/dashboard/notas-fiscais": "Notas fiscais",
