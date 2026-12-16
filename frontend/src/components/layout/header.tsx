@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import Cookies from "js-cookie";
 
 const PAGE_TITLES: Record<string, string> = {
-  "/dashboard": "Dashboard",
+  "/dashboard": "Início",
   "/dashboard/balcao": "Balcão",
   "/dashboard/caixa": "Caixa",
   "/dashboard/contas": "Contas a receber e a pagar",
@@ -49,7 +49,7 @@ const semInscricao = () => () => {};
 export function Header() {
   const pathname = usePathname();
   // Subpáginas (ex.: /dashboard/entradas/12) usam o título da página de cima
-  const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[pathname.replace(/\/[^/]+$/, "")] ?? "Dashboard";
+  const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[pathname.replace(/\/[^/]+$/, "")] ?? "Início";
   const email = useSyncExternalStore(semInscricao, emailDoToken, () => "");
   const initials = getInitials(email);
 

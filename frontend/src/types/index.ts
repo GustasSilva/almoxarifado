@@ -155,12 +155,6 @@ export interface DashboardResponse {
     produtosAbaixoDoMinimo: number;
     valorTotalEmEstoque: number;
   };
-  movimentacoes: {
-    hoje: number;
-    mes: number;
-    entradasMes: { quantidade: number; valorTotal: number };
-    saidasMes: { quantidade: number; valorTotal: number };
-  };
   alertasEstoqueMinimo: {
     id: number;
     codigo: string;
@@ -168,6 +162,24 @@ export interface DashboardResponse {
     estoqueAtual: number;
     estoqueMinimo: number;
   }[];
+}
+
+export type PeriodoVendas = "DIAS_7" | "DIAS_30" | "MESES_12";
+
+export interface VendasPeriodo {
+  periodo: PeriodoVendas;
+  inicio: string;
+  fim: string;
+  receita: number;
+  vendas: number;
+  valorMedio?: number | null;
+  /** Nulo se a loja ainda não vendia no período anterior. */
+  receitaAnterior?: number | null;
+  receitaHoje: number;
+  vendasHoje: number;
+  serie: { inicio: string; receita: number; vendas: number }[];
+  formas: { forma: FormaPagamento; receita: number }[];
+  maisVendidos: { produtoId: number; nome: string; unidade: string; quantidade: number; receita: number }[];
 }
 
 export interface NotaEntradaResumo {
