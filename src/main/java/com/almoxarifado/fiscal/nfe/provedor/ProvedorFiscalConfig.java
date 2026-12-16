@@ -1,6 +1,7 @@
 package com.almoxarifado.fiscal.nfe.provedor;
 
 import com.almoxarifado.fiscal.nfe.entity.AmbienteFiscal;
+import com.almoxarifado.fiscal.nfe.repository.NotaFiscalRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -18,7 +19,8 @@ public class ProvedorFiscalConfig {
     ProvedorFiscal provedorFiscal(@Value("${fiscal.provedor:}") String provedor,
                                   @Value("${fiscal.focus.ambiente:homologacao}") String ambiente,
                                   @Value("${fiscal.focus.token:}") String token,
-                                  RestClient.Builder builder, ObjectMapper json) {
+                                  RestClient.Builder builder, ObjectMapper json,
+                                  NotaFiscalRepository notas) {
         return switch (provedor.trim().toLowerCase()) {
             case "focus" -> {
                 var fabrica = new SimpleClientHttpRequestFactory();
@@ -26,7 +28,7 @@ public class ProvedorFiscalConfig {
                 fabrica.setReadTimeout(Duration.ofSeconds(60));
                 yield new FocusNfeProvedor(builder.requestFactory(fabrica), ambienteFocus(ambiente), token, json);
             }
-            case "simulado" -> new SimuladorFiscal();
+            case "simulado" -> new SimuladorFiscal(() -> notas.ultimoNumero(AmbienteFiscal.SIMULACAO));
             case "" -> new ProvedorDesligado();
             default -> throw new IllegalStateException("FISCAL_PROVEDOR desconhecido: " + provedor);
         };

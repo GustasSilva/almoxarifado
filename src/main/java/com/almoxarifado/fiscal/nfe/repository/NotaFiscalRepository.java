@@ -1,6 +1,7 @@
 package com.almoxarifado.fiscal.nfe.repository;
 
 import com.almoxarifado.fiscal.nfe.dto.NotaFiscalResumo;
+import com.almoxarifado.fiscal.nfe.entity.AmbienteFiscal;
 import com.almoxarifado.fiscal.nfe.entity.NotaFiscal;
 import com.almoxarifado.fiscal.nfe.entity.StatusNotaFiscal;
 import jakarta.persistence.LockModeType;
@@ -25,6 +26,9 @@ public interface NotaFiscalRepository extends JpaRepository<NotaFiscal, Long> {
     boolean existsByVendaIdAndStatus(Long vendaId, StatusNotaFiscal status);
 
     long countByVendaId(Long vendaId);
+
+    @Query("SELECT COALESCE(MAX(n.numero), 0) FROM NotaFiscal n WHERE n.ambiente = :ambiente")
+    int ultimoNumero(AmbienteFiscal ambiente);
 
     /** Já enviadas, ainda sem resposta, com a consulta vencida. */
     @Query("""

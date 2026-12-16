@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.IntSupplier;
 
 /**
  * Faz de conta que é a SEFAZ, para testar o fluxo sem conta na API. Notas sem valor fiscal.
@@ -25,10 +26,16 @@ public class SimuladorFiscal implements ProvedorFiscal {
 
     private final Map<String, DadosNfe> recebidas = new ConcurrentHashMap<>();
     private final Map<String, Integer> numeros = new ConcurrentHashMap<>();
-    private final AtomicInteger proximoNumero = new AtomicInteger(1);
+    private final AtomicInteger ultimoNumero = new AtomicInteger();
+    private final IntSupplier ultimoNumeroGravado;
     private final AtomicInteger cartas = new AtomicInteger();
     /** E-mails "enviados", para conferência nos testes. */
     public final List<String> emailsEnviados = new CopyOnWriteArrayList<>();
+
+    /** O último número vem do banco: recomeçar do 1 a cada reinício repetiria a chave de uma nota já gravada. */
+    public SimuladorFiscal(IntSupplier ultimoNumeroGravado) {
+        this.ultimoNumeroGravado = ultimoNumeroGravado;
+    }
 
     public String nome() {
         return "simulador";
@@ -51,7 +58,7 @@ public class SimuladorFiscal implements ProvedorFiscal {
         if (dados == null) {
             return RetornoNfe.rejeitada("O simulador foi reiniciado e perdeu esta nota. Emita de novo.");
         }
-        int numero = numeros.computeIfAbsent(referencia, r -> proximoNumero.getAndIncrement());
+        int numero = numeros.computeIfAbsent(referencia, r -> ultimoNumero.updateAndGet(n -> Math.max(n, ultimoNumeroGravado.getAsInt()) + 1));
         return new RetornoNfe(RetornoNfe.Situacao.AUTORIZADA, chave(dados, numero), numero, 1,
                 "100 - Autorizado o uso da NF-e (simulação)", "simulador/xml/" + referencia, "simulador/danfe/" + referencia);
     }

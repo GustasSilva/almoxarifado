@@ -160,6 +160,22 @@ class NotaFiscalTest {
     }
 
     @Test
+    void simuladorReiniciadoContinuaANumeracaoGravada() throws Exception {
+        var nota = notas.emitirVenda(confirmada(construtora, item(cimento, "1", "42.90")));
+        processador.rodarCiclo();
+        autorizar(nota.id());
+        var gravada = nota(nota.id());
+
+        var reiniciado = new SimuladorFiscal(() -> notaRepository.ultimoNumero(AmbienteFiscal.SIMULACAO));
+        var dados = json.readValue(notaRepository.findById(nota.id()).orElseThrow().getRequisicao(), DadosNfe.class);
+        reiniciado.emitir(dados);
+        var proxima = reiniciado.consultar(dados.referencia());
+
+        assertThat(proxima.numero()).isEqualTo(gravada.numero() + 1);
+        assertThat(proxima.chave()).isNotEqualTo(gravada.chave());
+    }
+
+    @Test
     void notaLevaRegraFiscalDoMeiDescontoRateadoEPagamento() throws Exception {
         var pedido = new VendaRequest(construtora.getId(), FormaPagamento.PRAZO, 28, new BigDecimal("10.00"), null, null,
                 List.of(item(cimento, "3", "33.33"), item(areia, "1", "0.01")));
