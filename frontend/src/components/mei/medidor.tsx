@@ -1,4 +1,5 @@
 import { FaixaCompras, FaixaMei } from "@/types";
+import { GRAFICO } from "@/lib/cores";
 import { AlertTriangle, CheckCircle2, OctagonAlert } from "lucide-react";
 
 /**
@@ -6,7 +7,7 @@ import { AlertTriangle, CheckCircle2, OctagonAlert } from "lucide-react";
  * Nunca só a cor: o estado vem sempre com ícone e texto.
  */
 const CORES = {
-  normal: { fill: "#257de0", trilho: "#cce3fd" },
+  normal: { fill: GRAFICO.azul, trilho: GRAFICO.azulClaro },
   atencao: { fill: "#fbb315", trilho: "#feefc6" },
   perto: { fill: "#f18a59", trilho: "#fbe0d2" },
   passou: { fill: "#dc3c3d", trilho: "#f6d3d3" },

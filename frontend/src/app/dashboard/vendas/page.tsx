@@ -9,7 +9,7 @@ import { formatarDataHora, formatarMoeda } from "@/lib/formato";
 import { Page, StatusVenda, VendaResumo } from "@/types";
 import { FORMAS, StatusVendaBadge } from "@/components/venda/rotulos";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, ShoppingCart } from "lucide-react";
 
@@ -31,18 +31,10 @@ export default function VendasPage() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por situação">
-          {FILTROS.map(([f, rotulo]) => (
-            <Button
-              key={rotulo} size="sm" variant={status === f ? "default" : "outline"}
-              className={status === f ? "bg-slate-800 hover:bg-slate-900" : ""}
-              aria-pressed={status === f}
-              onClick={() => { setStatus(f); setPage(0); }}
-            >
-              {rotulo}
-            </Button>
-          ))}
-        </div>
+        <Segmentado
+          rotulo="Filtrar por situação" opcoes={FILTROS} valor={status}
+          onChange={(v) => { setStatus(v); setPage(0); }}
+        />
         <div className="flex gap-2">
           <Link href="/dashboard/balcao"><Button variant="outline"><ShoppingCart size={16} className="mr-2" />Balcão</Button></Link>
           <Link href="/dashboard/vendas/novo">
@@ -51,7 +43,7 @@ export default function VendasPage() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -73,17 +65,17 @@ export default function VendasPage() {
             )}
             {data?.content.map((v) => (
               <TableRow key={v.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/vendas/${v.id}`)}>
-                <TableCell className="font-mono">
+                <TableCell className="tabular-nums">
                   <Link href={`/dashboard/vendas/${v.id}`} className="text-blue-700 hover:underline">{v.numero}</Link>
                 </TableCell>
                 <TableCell className="text-sm text-slate-500">{formatarDataHora(v.criadoEm)}</TableCell>
                 <TableCell>
-                  {v.clienteNome ?? <span className="text-slate-400">Consumidor</span>}
-                  {v.balcao && <Badge variant="outline" className="ml-2">Balcão</Badge>}
+                  {v.clienteNome ?? <span className="text-slate-500">{v.balcao ? "Consumidor, no balcão" : "Consumidor"}</span>}
+                  {v.clienteNome && v.balcao && <span className="text-slate-500">, no balcão</span>}
                 </TableCell>
                 <TableCell className="text-right">{v.quantidadeItens}</TableCell>
                 <TableCell>{FORMAS[v.formaPagamento]}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(v.total)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(v.total)}</TableCell>
                 <TableCell><StatusVendaBadge status={v.status} /></TableCell>
               </TableRow>
             ))}

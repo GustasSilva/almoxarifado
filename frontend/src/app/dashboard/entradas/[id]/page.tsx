@@ -181,13 +181,13 @@ export default function ConferenciaPage() {
           </Button>
           {pendente && (
             <Button variant="outline" onClick={() => excluir.mutate()} disabled={excluir.isPending}>
-              <Trash2 size={16} className="mr-2 text-red-500" /> Excluir importação
+              <Trash2 size={16} className="mr-2 text-red-700" /> Excluir importação
             </Button>
           )}
         </div>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs p-5 grid gap-4 sm:grid-cols-4 text-sm">
+      <div className="rounded-lg bg-white p-5 grid gap-4 sm:grid-cols-4 text-sm">
         <div>
           <p className="text-slate-500">NF-e</p>
           <p className="font-medium">{nota.numero} <span className="text-slate-400">série {nota.serie}</span></p>
@@ -219,7 +219,7 @@ export default function ConferenciaPage() {
         </div>
         <div className="sm:col-span-4">
           <p className="text-slate-500">Chave de acesso</p>
-          <p className="font-mono text-xs">{formatarChave(nota.chave)}</p>
+          <p className="tabular-nums text-xs">{formatarChave(nota.chave)}</p>
         </div>
         {nota.lancadaEm && (
           <p className="sm:col-span-4 text-emerald-700">
@@ -263,7 +263,7 @@ export default function ConferenciaPage() {
         {ativos.map((p) => <option key={p.id} value={rotulo(p)} />)}
       </datalist>
 
-      <div className="rounded-lg border bg-white shadow-xs overflow-x-auto">
+      <div className="rounded-lg bg-white overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>

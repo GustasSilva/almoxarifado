@@ -9,7 +9,6 @@ import { Venda } from "@/types";
 import { DetalheVenda } from "@/components/venda/detalhe-venda";
 import { FormVenda } from "@/components/venda/form-venda";
 import { StatusVendaBadge } from "@/components/venda/rotulos";
-import { Badge } from "@/components/ui/badge";
 import { ArrowLeft } from "lucide-react";
 
 export default function VendaPage() {
@@ -40,7 +39,7 @@ export default function VendaPage() {
           {venda.status === "ORCAMENTO" ? "Orçamento" : "Venda"} nº {venda.numero}
         </h2>
         <StatusVendaBadge status={venda.status} />
-        {venda.balcao && <Badge variant="outline">Balcão</Badge>}
+        {venda.balcao && <span className="text-sm text-slate-500">no balcão</span>}
         {venda.status === "ORCAMENTO" && venda.validoAte && (
           <span className={`text-sm ${vencido ? "text-red-600" : "text-slate-500"}`}>
             {vencido ? "Venceu" : "Válido até"} {formatarData(venda.validoAte)}

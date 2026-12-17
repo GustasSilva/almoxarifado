@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
 import { Caixa, MeioPagamento, StatusTitulo, Titulo, TipoMovimentoCaixa } from "@/types";
-import { Badge } from "@/components/ui/badge";
+import { Situacao, type Tom } from "@/components/situacao";
 import { AlertTriangle } from "lucide-react";
 
 export const MEIOS: Record<MeioPagamento, string> = {
@@ -52,15 +52,15 @@ export function AvisoCaixaFechado({ acao = "vender à vista" }: { acao?: string 
 export function StatusTituloBadge({ titulo }: { titulo: Pick<Titulo, "status" | "vencido"> }) {
   const status: StatusTitulo = titulo.status;
   if (status === "ABERTO" && titulo.vencido) {
-    return <Badge className="bg-red-100 text-red-800 hover:bg-red-100">Vencido</Badge>;
+    return <Situacao tom="problema">Vencido</Situacao>;
   }
-  const estilos: Record<StatusTitulo, [string, string]> = {
-    ABERTO: ["Em aberto", "bg-blue-100 text-blue-800 hover:bg-blue-100"],
-    PAGO: ["Pago", "bg-emerald-100 text-emerald-800 hover:bg-emerald-100"],
-    CANCELADO: ["Cancelado", "bg-slate-100 text-slate-600 hover:bg-slate-100"],
+  const estilos: Record<StatusTitulo, [string, Tom]> = {
+    ABERTO: ["Em aberto", "neutro"],
+    PAGO: ["Pago", "feito"],
+    CANCELADO: ["Cancelado", "feito"],
   };
-  const [texto, classe] = estilos[status];
-  return <Badge className={classe}>{texto}</Badge>;
+  const [texto, tom] = estilos[status];
+  return <Situacao tom={tom}>{texto}</Situacao>;
 }
 
 /** "3/5" quando a conta tem mais de uma parcela. */

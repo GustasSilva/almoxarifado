@@ -13,7 +13,7 @@ import { Romaneio, Produto, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
+import { Situacao } from "@/components/situacao";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, Download, Trash2 } from "lucide-react";
@@ -102,7 +102,7 @@ export default function RomaneiosPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -121,12 +121,9 @@ export default function RomaneiosPage() {
             )}
             {data?.content.map((r) => (
               <TableRow key={r.id}>
-                <TableCell className="font-mono text-sm">{r.numero}</TableCell>
+                <TableCell className="tabular-nums text-sm">{r.numero}</TableCell>
                 <TableCell>
-                  <Badge variant={r.tipo === "ENTRADA" ? "default" : "secondary"}
-                    className={r.tipo === "ENTRADA" ? "bg-blue-100 text-blue-700 hover:bg-blue-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}>
-                    {r.tipo === "ENTRADA" ? "Entrada" : "Saída"}
-                  </Badge>
+                  {r.tipo === "ENTRADA" ? "Entrada" : "Saída"}
                 </TableCell>
                 <TableCell>
                   <p className="font-medium text-sm">{r.destinatarioNome}</p>
@@ -139,10 +136,7 @@ export default function RomaneiosPage() {
                   {new Date(r.dataEmissao).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}
                 </TableCell>
                 <TableCell>
-                  <Badge variant={r.status === "EMITIDA" ? "default" : "destructive"}
-                    className={r.status === "EMITIDA" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : ""}>
-                    {r.status === "EMITIDA" ? "Emitido" : "Cancelado"}
-                  </Badge>
+                  <Situacao tom={r.status === "EMITIDA" ? "feito" : "neutro"}>{r.status === "EMITIDA" ? "Emitido" : "Cancelado"}</Situacao>
                 </TableCell>
                 <TableCell className="text-right">
                   <Button size="icon" variant="ghost" onClick={() => downloadPdf(r.id, r.numero)}>
@@ -180,7 +174,7 @@ export default function RomaneiosPage() {
               <div className="space-y-1">
                 <Label>Destinatário</Label>
                 <Input {...register("destinatarioNome")} placeholder="Nome ou razão social" />
-                {errors.destinatarioNome && <p className="text-xs text-red-500">{errors.destinatarioNome.message}</p>}
+                {errors.destinatarioNome && <p className="text-xs text-red-700">{errors.destinatarioNome.message}</p>}
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
@@ -214,7 +208,7 @@ export default function RomaneiosPage() {
                     </select>
                     {fields.length > 1 && (
                       <Button type="button" size="icon" variant="ghost" onClick={() => remove(i)}>
-                        <Trash2 size={14} className="text-red-400" />
+                        <Trash2 size={14} className="text-red-700" />
                       </Button>
                     )}
                   </div>
@@ -228,7 +222,7 @@ export default function RomaneiosPage() {
                   </div>
                 </div>
               ))}
-              {errors.itens && <p className="text-xs text-red-500">Adicione pelo menos um item</p>}
+              {errors.itens && <p className="text-xs text-red-700">Adicione pelo menos um item</p>}
             </div>
 
             <div className="space-y-1">

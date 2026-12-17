@@ -11,7 +11,7 @@ import { UNIDADES } from "@/lib/unidades";
 import { Produto, Categoria, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
+import { Situacao } from "@/components/situacao";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Campo } from "@/components/cadastro/campo";
@@ -101,7 +101,7 @@ export default function ProdutosPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -124,11 +124,11 @@ export default function ProdutosPage() {
             )}
             {data?.content.map((p) => (
               <TableRow key={p.id}>
-                <TableCell className="font-mono text-sm">{p.codigo}</TableCell>
+                <TableCell className="tabular-nums text-sm">{p.codigo}</TableCell>
                 <TableCell className="font-medium">{p.nome}</TableCell>
                 <TableCell className="text-sm text-slate-500">{p.categoriaNome ?? <span className="text-slate-300">—</span>}</TableCell>
                 <TableCell>{p.unidadeMedida}</TableCell>
-                <TableCell className={`text-right font-medium ${p.estoqueAtual < p.estoqueMinimo ? "text-red-500" : ""}`}>
+                <TableCell className={`text-right font-medium ${p.estoqueAtual < p.estoqueMinimo ? "text-red-700" : ""}`}>
                   {formatarQuantidade(p.estoqueAtual)}
                   {p.estoqueReservado > 0 && (
                     <div className="text-xs font-normal text-amber-700 whitespace-nowrap" title="Reservado para pedidos confirmados">
@@ -141,17 +141,15 @@ export default function ProdutosPage() {
                   {formatarMoeda(p.precoCusto)}
                 </TableCell>
                 <TableCell className="text-right">{formatarMoeda(p.precoVenda)}</TableCell>
-                <TableCell className="font-mono text-sm">{p.ncm ?? <span className="text-amber-600">falta</span>}</TableCell>
+                <TableCell className="tabular-nums text-sm">{p.ncm ?? <span className="text-amber-600">falta</span>}</TableCell>
                 <TableCell>
-                  <Badge variant={p.ativo ? "default" : "secondary"}>
-                    {p.ativo ? "Ativo" : "Inativo"}
-                  </Badge>
+                  <Situacao tom={p.ativo ? "feito" : "neutro"}>{p.ativo ? "Ativo" : "Inativo"}</Situacao>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex gap-1 justify-end">
                     <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => abrir(p)}><Pencil size={14} /></Button>
-                    <Button size="icon" variant="ghost" onClick={() => toggle.mutate(p)}>
-                      <Power size={14} className={p.ativo ? "text-red-400" : "text-emerald-500"} />
+                    <Button size="icon" variant="ghost" aria-label={p.ativo ? "Desativar" : "Reativar"} onClick={() => toggle.mutate(p)}>
+                      <Power size={14} className={p.ativo ? "text-slate-400 group-hover/button:text-red-700" : "text-blue-700"} />
                     </Button>
                   </div>
                 </TableCell>

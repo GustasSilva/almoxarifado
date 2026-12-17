@@ -1,13 +1,14 @@
 "use client";
 
 import "./globals.css";
-import { Inter } from "next/font/google";
+import { Archivo } from "next/font/google";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
 import { useState } from "react";
 import NextTopLoader from "nextjs-toploader";
 
-const inter = Inter({ subsets: ["latin"] });
+// O eixo de largura permite os preços estreitos sem uma segunda família
+const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"] });
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -16,9 +17,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang="pt-BR">
-      <body className={`${inter.className} antialiased`}>
+      <body className={`${archivo.className} antialiased`}>
         <QueryClientProvider client={queryClient}>
-          <NextTopLoader color="#1d4ed8" showSpinner={false} />
+          <NextTopLoader color="#0c5b7f" showSpinner={false} />
           {children}
           <Toaster richColors position="top-right" />
         </QueryClientProvider>

@@ -57,7 +57,7 @@ export default function CategoriasPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>

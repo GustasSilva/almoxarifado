@@ -18,10 +18,10 @@ export function ParcelasDaVenda({ vendaId }: { vendaId: number }) {
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-600">Parcelas</h3>
+        <h3 className="font-semibold text-slate-900">Parcelas</h3>
         <Link href="/dashboard/contas?tipo=RECEBER" className="text-sm text-blue-700 hover:underline">Receber em Contas</Link>
       </div>
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -36,9 +36,9 @@ export function ParcelasDaVenda({ vendaId }: { vendaId: number }) {
             {parcelas.map((p) => (
               <TableRow key={p.id}>
                 <TableCell>{p.parcela}/{p.totalParcelas}</TableCell>
-                <TableCell className="font-mono text-sm">{formatarData(p.vencimento)}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(p.valor)}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(p.saldo)}</TableCell>
+                <TableCell className="tabular-nums text-sm">{formatarData(p.vencimento)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(p.valor)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(p.saldo)}</TableCell>
                 <TableCell><StatusTituloBadge titulo={p} /></TableCell>
               </TableRow>
             ))}

@@ -52,13 +52,13 @@ export default function EmpresaPage() {
   });
 
   if (isLoading) return <p className="text-sm text-slate-400">Carregando...</p>;
-  if (isError) return <p className="text-sm text-red-500">Não foi possível carregar os dados da empresa.</p>;
+  if (isError) return <p className="text-sm text-red-700">Não foi possível carregar os dados da empresa.</p>;
 
   return (
     <FormProvider {...form}>
       <form
         onSubmit={handleSubmit((d) => save.mutate(d))}
-        className="max-w-3xl space-y-6 rounded-lg border bg-white p-6 shadow-xs"
+        className="max-w-3xl space-y-6 rounded-lg bg-white p-6"
       >
         <p className="text-sm text-slate-500">
           Dados do emitente, usados nos documentos. Só um administrador pode alterar.

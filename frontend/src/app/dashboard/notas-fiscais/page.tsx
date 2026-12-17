@@ -29,7 +29,7 @@ export default function NotasFiscaisPage() {
         {fiscal?.ativo && fiscal.ambiente && <span className="ml-2"><AmbienteBadge ambiente={fiscal.ambiente} /></span>}
       </p>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -51,16 +51,16 @@ export default function NotasFiscaisPage() {
             )}
             {data?.content.map((n) => (
               <TableRow key={n.id} className="cursor-pointer" onClick={() => router.push(`/dashboard/vendas/${n.vendaId}`)}>
-                <TableCell className="font-mono">{n.numero ?? "—"}</TableCell>
+                <TableCell className="tabular-nums">{n.numero ?? "—"}</TableCell>
                 <TableCell className="text-sm text-slate-500">{formatarDataHora(n.autorizadaEm ?? n.criadoEm)}</TableCell>
                 <TableCell>{n.finalidade === "DEVOLUCAO" ? "Devolução" : "Venda"}</TableCell>
-                <TableCell className="font-mono">
+                <TableCell className="tabular-nums">
                   <Link href={`/dashboard/vendas/${n.vendaId}`} className="text-blue-700 hover:underline" onClick={(e) => e.stopPropagation()}>
                     {n.vendaNumero}
                   </Link>
                 </TableCell>
                 <TableCell className="whitespace-normal">{n.destinatario}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(n.valorTotal)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(n.valorTotal)}</TableCell>
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
                     <StatusNotaBadge status={n.status} />

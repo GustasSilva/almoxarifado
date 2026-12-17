@@ -8,7 +8,7 @@ import api from "@/lib/api";
 import { mensagemErro } from "@/lib/erro";
 import { formatarDocumento, formatarMoeda, numeroOuNulo } from "@/lib/formato";
 import { Cliente, Page } from "@/types";
-import { Badge } from "@/components/ui/badge";
+import { Situacao } from "@/components/situacao";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -84,7 +84,7 @@ export default function ClientesPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -107,18 +107,18 @@ export default function ClientesPage() {
             {data?.content.map((c) => (
               <TableRow key={c.id}>
                 <TableCell className="font-medium">{c.nome}</TableCell>
-                <TableCell className="font-mono text-sm">{formatarDocumento(c.cpfCnpj)}</TableCell>
+                <TableCell className="tabular-nums text-sm">{formatarDocumento(c.cpfCnpj)}</TableCell>
                 <TableCell className="text-slate-500">{c.telefone ?? "-"}</TableCell>
                 <TableCell className="text-right">{c.prazoDias ? `${c.prazoDias} dias` : "À vista"}</TableCell>
                 <TableCell className="text-right">{formatarMoeda(c.limiteCredito)}</TableCell>
                 <TableCell>
-                  <Badge variant={c.ativo ? "default" : "secondary"}>{c.ativo ? "Ativo" : "Inativo"}</Badge>
+                  <Situacao tom={c.ativo ? "feito" : "neutro"}>{c.ativo ? "Ativo" : "Inativo"}</Situacao>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex gap-1 justify-end">
                     <Button size="icon" variant="ghost" aria-label="Editar" onClick={() => abrir(c)}><Pencil size={14} /></Button>
                     <Button size="icon" variant="ghost" aria-label={c.ativo ? "Desativar" : "Reativar"} onClick={() => toggle.mutate(c)}>
-                      <Power size={14} className={c.ativo ? "text-red-400" : "text-emerald-500"} />
+                      <Power size={14} className={c.ativo ? "text-slate-400 group-hover/button:text-red-700" : "text-blue-700"} />
                     </Button>
                   </div>
                 </TableCell>

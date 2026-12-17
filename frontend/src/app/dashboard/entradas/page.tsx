@@ -88,7 +88,7 @@ export default function EntradasPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -111,7 +111,7 @@ export default function EntradasPage() {
             {data?.content.map((n) => (
               <TableRow key={n.id}>
                 <TableCell className="whitespace-nowrap">{formatarData(n.dataEmissao)}</TableCell>
-                <TableCell className="font-mono text-sm">{n.numero}<span className="text-slate-400">/{n.serie}</span></TableCell>
+                <TableCell className="tabular-nums text-sm">{n.numero}<span className="text-slate-400">/{n.serie}</span></TableCell>
                 <TableCell>
                   <p className="font-medium text-sm">{n.fornecedorNome}</p>
                   <p className="text-xs text-slate-400">{formatarDocumento(n.fornecedorCnpj)}</p>

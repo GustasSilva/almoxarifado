@@ -12,7 +12,6 @@ import { Movimentacao, Produto, Page } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Plus, TrendingUp, TrendingDown } from "lucide-react";
@@ -90,7 +89,7 @@ export default function MovimentacoesPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -111,15 +110,12 @@ export default function MovimentacoesPage() {
             {data?.content.map((m) => (
               <TableRow key={m.id}>
                 <TableCell>
-                  <Badge
-                    variant={m.tipo === "ENTRADA" ? "default" : "secondary"}
-                    className={m.tipo === "ENTRADA" ? "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" : "bg-amber-100 text-amber-700 hover:bg-amber-100"}
-                  >
+                  <span className="inline-flex items-center gap-1.5 text-sm">
                     {m.tipo === "ENTRADA"
-                      ? <><TrendingUp size={12} className="inline mr-1" />Entrada</>
-                      : <><TrendingDown size={12} className="inline mr-1" />Saída</>
+                      ? <><TrendingUp size={14} className="text-emerald-700" aria-hidden />Entrada</>
+                      : <><TrendingDown size={14} className="text-slate-500" aria-hidden />Saída</>
                     }
-                  </Badge>
+                  </span>
                 </TableCell>
                 <TableCell>
                   <p className="font-medium text-sm">{m.produto.nome}</p>
@@ -129,11 +125,11 @@ export default function MovimentacoesPage() {
                   {MOTIVO_LABEL[m.motivo] ?? m.motivo}
                   {m.numeroDocumento && <div className="text-xs text-slate-500">{m.numeroDocumento}</div>}
                 </TableCell>
-                <TableCell className="text-right font-mono">{m.quantidade}</TableCell>
+                <TableCell className="text-right tabular-nums">{m.quantidade}</TableCell>
                 <TableCell className="text-right">
                   {formatarMoeda(m.valorTotal)}
                 </TableCell>
-                <TableCell className="text-right font-mono">{m.estoqueDepois}</TableCell>
+                <TableCell className="text-right tabular-nums">{m.estoqueDepois}</TableCell>
                 <TableCell className="text-sm text-slate-500">{m.usuario.nome}</TableCell>
                 <TableCell className="text-sm text-slate-500 whitespace-nowrap">{formatDate(m.criadoEm)}</TableCell>
               </TableRow>
@@ -164,7 +160,7 @@ export default function MovimentacoesPage() {
                   <option key={p.id} value={p.id}>{p.nome} ({p.codigo})</option>
                 ))}
               </select>
-              {errors.produtoId && <p className="text-xs text-red-500">{errors.produtoId.message}</p>}
+              {errors.produtoId && <p className="text-xs text-red-700">{errors.produtoId.message}</p>}
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -185,7 +181,7 @@ export default function MovimentacoesPage() {
               <div className="space-y-1">
                 <Label>Quantidade</Label>
                 <Input type="number" step="0.001" {...register("quantidade")} />
-                {errors.quantidade && <p className="text-xs text-red-500">{errors.quantidade.message}</p>}
+                {errors.quantidade && <p className="text-xs text-red-700">{errors.quantidade.message}</p>}
               </div>
               <div className="space-y-1">
                 <Label>Preço unitário</Label>

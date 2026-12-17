@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
+import { GRAFICO } from "@/lib/cores";
 import { mensagemErro } from "@/lib/erro";
 import { formatarData, formatarMoeda, formatarQuantidade } from "@/lib/formato";
 import { AnaliseProdutos, ClasseAbc, ItemAnalise } from "@/types";
@@ -83,7 +84,7 @@ export default function AnalisePage() {
       </div>
 
       {error ? (
-        <p className="rounded-lg border bg-white p-6 text-sm text-slate-600 shadow-xs">
+        <p className="rounded-lg bg-white p-6 text-sm text-slate-600">
           {mensagemErro(error, "Não foi possível montar a análise.")}
         </p>
       ) : isLoading || !data ? <Skeleton className="h-96" /> : <Analise dados={data} />}
@@ -96,7 +97,7 @@ function Analise({ dados }: { dados: AnaliseProdutos }) {
     <>
       <AvisoHistorico primeiraVenda={dados.primeiraVenda} />
 
-      <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-y-5 divide-slate-200 rounded-lg bg-white py-5 lg:grid-cols-4 lg:divide-x">
         <Numero rotulo="Receita" valor={formatarMoeda(dados.receita)} nota="Vendas menos devoluções, já com os descontos." />
         <Numero rotulo="Margem bruta" valor={formatarMoeda(dados.margem)} nota="Receita menos o custo da mercadoria no dia da venda." />
         <Numero
@@ -158,8 +159,8 @@ function CurvaAbc({ dados }: { dados: AnaliseProdutos }) {
   );
 
   return (
-    <section className="space-y-4 rounded-lg border bg-white p-5 shadow-xs" aria-labelledby="titulo-abc">
-      <h3 id="titulo-abc" className="text-xs font-medium uppercase tracking-wide text-slate-500">Curva ABC por receita</h3>
+    <section className="space-y-4 rounded-lg bg-white p-5" aria-labelledby="titulo-abc">
+      <h3 id="titulo-abc" className="font-semibold text-slate-900">Curva ABC por receita</h3>
 
       <ul className="space-y-1">
         {dados.classes.map((c) => (
@@ -175,10 +176,10 @@ function CurvaAbc({ dados }: { dados: AnaliseProdutos }) {
                 <strong className="font-medium text-slate-900">{c.produtos} {c.produtos === 1 ? "produto" : "produtos"}</strong>
                 {" "}· {EXPLICACAO[c.classe]}
               </span>
-              <span className="order-last col-span-3 h-2 rounded-full sm:order-none sm:col-span-1" style={{ backgroundColor: "#cce3fd" }} aria-hidden>
-                <span className="block h-2 rounded-full" style={{ width: `${Math.max(0, Math.min(100, c.participacao))}%`, backgroundColor: "#257de0" }} />
+              <span className="order-last col-span-3 h-2 rounded-full sm:order-none sm:col-span-1" style={{ backgroundColor: GRAFICO.azulClaro }} aria-hidden>
+                <span className="block h-2 rounded-full" style={{ width: `${Math.max(0, Math.min(100, c.participacao))}%`, backgroundColor: GRAFICO.azul }} />
               </span>
-              <span className="text-right font-mono tabular-nums text-slate-900">{formatarPercentual(c.participacao)}</span>
+              <span className="text-right tabular-nums tabular-nums text-slate-900">{formatarPercentual(c.participacao)}</span>
             </button>
           </li>
         ))}
@@ -194,7 +195,7 @@ function CurvaAbc({ dados }: { dados: AnaliseProdutos }) {
         )}
       </div>
 
-      <div className="rounded-md border">
+      <div className="[--borda-tabela:0rem]">
         <Table>
           <TableHeader>
             <TableRow>
@@ -241,21 +242,21 @@ function Linha({ item }: { item: ItemAnalise }) {
         <span className="font-medium text-slate-800">{item.nome}</span>
         <span className="block text-xs text-slate-500">{item.codigo}{item.categoria && ` · ${item.categoria}`}</span>
       </TableCell>
-      <TableCell className="text-right font-mono tabular-nums">{formatarQuantidade(item.quantidade)} {item.unidade}</TableCell>
-      <TableCell className="text-right font-mono tabular-nums">{formatarMoeda(item.receita)}</TableCell>
-      <TableCell className="text-right font-mono tabular-nums text-slate-500">{formatarPercentual(item.acumulado)}</TableCell>
+      <TableCell className="text-right tabular-nums tabular-nums">{formatarQuantidade(item.quantidade)} {item.unidade}</TableCell>
+      <TableCell className="text-right tabular-nums tabular-nums">{formatarMoeda(item.receita)}</TableCell>
+      <TableCell className="text-right tabular-nums tabular-nums text-slate-500">{formatarPercentual(item.acumulado)}</TableCell>
       {item.margem == null ? (
         <TableCell colSpan={2} className="text-right text-xs text-slate-500">vendido sem custo cadastrado</TableCell>
       ) : (
         <>
-          <TableCell className="text-right font-mono tabular-nums">{formatarMoeda(item.margem)}</TableCell>
-          <TableCell className="text-right font-mono tabular-nums">
+          <TableCell className="text-right tabular-nums tabular-nums">{formatarMoeda(item.margem)}</TableCell>
+          <TableCell className="text-right tabular-nums tabular-nums">
             {formatarPercentual(item.margemPercentual)}
             {item.margem < 0 && item.receita > 0 && <span className="block font-sans text-xs text-red-700">prejuízo</span>}
           </TableCell>
         </>
       )}
-      <TableCell className="text-right font-mono tabular-nums">
+      <TableCell className="text-right tabular-nums tabular-nums">
         {item.giro == null ? "—" : item.giro.toLocaleString("pt-BR", { minimumFractionDigits: 1 })}
       </TableCell>
       <TableCell className="text-right tabular-nums">
@@ -272,12 +273,12 @@ function Parados({ dados }: { dados: AnaliseProdutos }) {
   const [todos, setTodos] = useState(false);
   const visiveis = todos ? dados.parados : dados.parados.slice(0, 10);
   return (
-    <section className="space-y-3 rounded-lg border bg-white p-5 shadow-xs" aria-labelledby="titulo-parados">
+    <section className="space-y-3 rounded-lg bg-white p-5" aria-labelledby="titulo-parados">
       <div>
-        <h3 id="titulo-parados" className="text-xs font-medium uppercase tracking-wide text-slate-500">Parados no estoque</h3>
+        <h3 id="titulo-parados" className="font-semibold text-slate-900">Parados no estoque</h3>
         <p className="mt-1 text-sm text-slate-600">Têm estoque e não venderam no período, do maior valor para o menor.</p>
       </div>
-      <div className="rounded-md border">
+      <div className="[--borda-tabela:0rem]">
         <Table>
           <TableHeader>
             <TableRow>
@@ -298,8 +299,8 @@ function Parados({ dados }: { dados: AnaliseProdutos }) {
                   <span className="font-medium text-slate-800">{p.nome}</span>
                   <span className="block text-xs text-slate-500">{p.codigo}</span>
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{formatarQuantidade(p.estoque)} {p.unidade}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{p.valorEstoque == null ? "sem custo" : formatarMoeda(p.valorEstoque)}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{formatarQuantidade(p.estoque)} {p.unidade}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{p.valorEstoque == null ? "sem custo" : formatarMoeda(p.valorEstoque)}</TableCell>
                 <TableCell>{p.ultimaVenda ? formatarData(p.ultimaVenda) : "nunca vendeu"}</TableCell>
                 <TableCell>{formatarData(p.ultimaCompra)}</TableCell>
               </TableRow>
@@ -316,8 +317,8 @@ function Parados({ dados }: { dados: AnaliseProdutos }) {
 
 function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-xs">
-      <dt className="text-xs text-slate-500">{rotulo}</dt>
+    <div className="px-5">
+      <dt className="text-sm text-slate-600">{rotulo}</dt>
       <dd className="mt-0.5 text-2xl font-semibold text-slate-800">{valor}</dd>
       {nota && <dd className="mt-1 text-xs text-slate-500">{nota}</dd>}
     </div>

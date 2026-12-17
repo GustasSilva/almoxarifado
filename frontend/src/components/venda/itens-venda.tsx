@@ -142,7 +142,7 @@ export function ItensVenda({
         </datalist>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -169,9 +169,9 @@ export function ItensVenda({
                 <TableRow key={item.produtoId}>
                   <TableCell className="whitespace-normal">
                     <div className="font-medium">{item.nome}</div>
-                    <div className="text-xs text-slate-500 font-mono">{item.codigo} · {item.unidade}</div>
+                    <div className="text-xs text-slate-500 tabular-nums">{item.codigo} · {item.unidade}</div>
                   </TableCell>
-                  <TableCell className={`text-right font-mono ${falta ? "text-red-600 font-semibold" : "text-slate-500"}`}>
+                  <TableCell className={`text-right tabular-nums ${falta ? "text-red-600 font-semibold" : "text-slate-500"}`}>
                     {formatarQuantidade(disponivel)}
                   </TableCell>
                   <TableCell>
@@ -193,7 +193,7 @@ export function ItensVenda({
                       onChange={(e) => alterar(n, "preco", e.target.value)}
                     />
                   </TableCell>
-                  <TableCell className="text-right font-mono">{formatarMoeda(totalItem(item))}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatarMoeda(totalItem(item))}</TableCell>
                   <TableCell>
                     <Button
                       variant="ghost" size="sm" aria-label={`Tirar ${item.codigo}`}

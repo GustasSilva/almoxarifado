@@ -5,27 +5,58 @@
 /* Só tema claro: as variantes dark: valem apenas com a classe .dark, como no Tailwind 3 */
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Aço claro no fundo, branco onde se trabalha, azul de caixa de ferramentas no que se clica.
+ * O amarelo da etiqueta é só do total a cobrar e da marca.
+ */
+@theme {
+  --color-fundo: #edf1f2;
+  --color-etiqueta: #ffd02e;
+
+  --color-blue-50: #e9f2f7;
+  --color-blue-100: #d2e5ee;
+  --color-blue-200: #abccdd;
+  --color-blue-300: #78abc6;
+  --color-blue-400: #4190b5;
+  --color-blue-500: #1a7ba6;
+  --color-blue-600: #0d6b96;
+  --color-blue-700: #0c5b7f;
+  --color-blue-800: #0a4a68;
+  --color-blue-900: #0b3a51;
+
+  --color-slate-50: #f6f8f9;
+  --color-slate-100: #e9eef0;
+  --color-slate-200: #dbe2e5;
+  --color-slate-300: #b9c4c9;
+  --color-slate-400: #67757d;
+  --color-slate-500: #55636b;
+  --color-slate-600: #46535b;
+  --color-slate-700: #35424a;
+  --color-slate-800: #27333a;
+  --color-slate-900: #1b262c;
+}
+
 :root {
-  --background: hsl(0 0% 100%);
-  --foreground: hsl(222.2 84% 4.9%);
-  --card: hsl(0 0% 100%);
-  --card-foreground: hsl(222.2 84% 4.9%);
-  --popover: hsl(0 0% 100%);
-  --popover-foreground: hsl(222.2 84% 4.9%);
-  --primary: hsl(221.2 83.2% 53.3%);
-  --primary-foreground: hsl(210 40% 98%);
-  --secondary: hsl(210 40% 96.1%);
-  --secondary-foreground: hsl(222.2 47.4% 11.2%);
-  --muted: hsl(210 40% 96.1%);
-  --muted-foreground: hsl(215.4 16.3% 46.9%);
-  --accent: hsl(210 40% 96.1%);
-  --accent-foreground: hsl(222.2 47.4% 11.2%);
-  --destructive: hsl(0 84.2% 60.2%);
-  --destructive-foreground: hsl(210 40% 98%);
-  --border: hsl(214.3 31.8% 91.4%);
-  --input: hsl(214.3 31.8% 91.4%);
-  --ring: hsl(221.2 83.2% 53.3%);
-  --radius: 0.5rem;
+  --background: #ffffff;
+  --foreground: var(--color-slate-900);
+  --card: #ffffff;
+  --card-foreground: var(--color-slate-900);
+  --popover: #ffffff;
+  --popover-foreground: var(--color-slate-900);
+  --primary: var(--color-blue-700);
+  --primary-foreground: #ffffff;
+  --secondary: var(--color-slate-100);
+  --secondary-foreground: var(--color-slate-900);
+  --muted: var(--color-slate-100);
+  --muted-foreground: var(--color-slate-400);
+  --accent: var(--color-slate-100);
+  --accent-foreground: var(--color-slate-900);
+  --destructive: #b3261e;
+  --destructive-foreground: #ffffff;
+  --border: var(--color-slate-200);
+  --input: var(--color-slate-300);
+  --ring: var(--color-blue-600);
+  --radius: 0.375rem;
 }
 
 @theme inline {
@@ -59,7 +90,13 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-fundo text-foreground;
+  }
+
+  /* Algarismos de mesma largura: as colunas de valores alinham sem precisar de outra fonte */
+  table,
+  input {
+    font-variant-numeric: tabular-nums;
   }
 
   /* O Tailwind 4 tirou o cursor de mão dos botões */
@@ -69,6 +106,6 @@
   }
 
   select {
-    @apply h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+    @apply h-9 w-full rounded-md border border-input bg-white px-3 py-1 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
   }
 }

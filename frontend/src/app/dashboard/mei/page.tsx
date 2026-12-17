@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AxiosError } from "axios";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import api from "@/lib/api";
+import { GRAFICO } from "@/lib/cores";
 import { baixarArquivo } from "@/lib/baixar";
 import { mensagemErro } from "@/lib/erro";
 import { formatarData, formatarMoeda } from "@/lib/formato";
@@ -21,8 +22,8 @@ const MESES_LONGOS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho"
 
 /** Séries do gráfico mensal: cores categóricas 1 e 2, validadas para daltonismo. */
 const SERIES = [
-  { chave: "receita", nome: "Receita", cor: "#257de0" },
-  { chave: "compras", nome: "Compras", cor: "#f47230" },
+  { chave: "receita", nome: "Receita", cor: GRAFICO.azul },
+  { chave: "compras", nome: "Compras", cor: GRAFICO.laranja },
 ] as const;
 
 const EXPLICACAO: Record<FaixaMei, string> = {
@@ -47,7 +48,7 @@ export default function PainelMeiPage() {
   if (error || !painel) {
     const status = (error as AxiosError | null)?.response?.status;
     return (
-      <div className="rounded-lg border bg-white p-6 shadow-xs text-sm text-slate-600">
+      <div className="rounded-lg bg-white p-6 text-sm text-slate-600">
         {mensagemErro(error, "Não foi possível montar o painel.")}
         {status === 422 && <> <Link href="/dashboard/empresa" className="text-blue-700 underline">Dados da empresa</Link></>}
       </div>
@@ -82,10 +83,10 @@ export default function PainelMeiPage() {
         </p>
       )}
 
-      <section className="rounded-lg border bg-white p-5 shadow-xs space-y-4" aria-labelledby="titulo-teto">
+      <section className="rounded-lg bg-white p-5 space-y-4" aria-labelledby="titulo-teto">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h3 id="titulo-teto" className="text-xs font-medium uppercase tracking-wide text-slate-500">Limite de faturamento do MEI</h3>
+            <h3 id="titulo-teto" className="font-semibold text-slate-900">Limite de faturamento do MEI</h3>
             <p className="mt-1 flex items-baseline gap-3">
               <span className="text-5xl font-semibold text-slate-900" data-testid="percentual-teto">{formatarPercentual(painel.percentual)}</span>
               <span className="text-sm text-slate-500">do limite de {painel.ano} usado</span>
@@ -122,10 +123,10 @@ export default function PainelMeiPage() {
         </p>
       </section>
 
-      <section className="rounded-lg border bg-white p-5 shadow-xs space-y-3" aria-labelledby="titulo-compras">
+      <section className="rounded-lg bg-white p-5 space-y-3" aria-labelledby="titulo-compras">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h3 id="titulo-compras" className="text-xs font-medium uppercase tracking-wide text-slate-500">Compras de mercadoria × receita</h3>
+            <h3 id="titulo-compras" className="font-semibold text-slate-900">Compras de mercadoria × receita</h3>
             <p className="mt-1 flex items-baseline gap-3">
               <span className="text-3xl font-semibold text-slate-900" data-testid="percentual-compras">
                 {formatarPercentual(painel.percentualCompras)}
@@ -156,9 +157,9 @@ export default function PainelMeiPage() {
         </p>
       </section>
 
-      <section className="rounded-lg border bg-white p-5 shadow-xs space-y-3" aria-labelledby="titulo-mensal">
+      <section className="rounded-lg bg-white p-5 space-y-3" aria-labelledby="titulo-mensal">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 id="titulo-mensal" className="text-xs font-medium uppercase tracking-wide text-slate-500">Mês a mês</h3>
+          <h3 id="titulo-mensal" className="font-semibold text-slate-900">Mês a mês</h3>
           <ul className="flex gap-4 text-sm text-slate-600" aria-label="Legenda">
             {SERIES.map((s) => (
               <li key={s.chave} className="flex items-center gap-1.5">
@@ -170,13 +171,13 @@ export default function PainelMeiPage() {
         <div className="h-64" role="img" aria-label="Receita e compras de cada mês; os valores estão na tabela abaixo">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={dados} barGap={2} barCategoryGap="25%" margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-              <CartesianGrid vertical={false} stroke="#e7e7e7" />
-              <XAxis dataKey="nome" tick={{ fontSize: 12, fill: "#666666" }} axisLine={{ stroke: "#c2c2c2" }} tickLine={false} />
+              <CartesianGrid vertical={false} stroke={GRAFICO.grade} />
+              <XAxis dataKey="nome" tick={{ fontSize: 12, fill: GRAFICO.rotulo }} axisLine={{ stroke: GRAFICO.linha }} tickLine={false} />
               <YAxis
-                width={56} tick={{ fontSize: 12, fill: "#666666" }} axisLine={false} tickLine={false}
+                width={56} tick={{ fontSize: 12, fill: GRAFICO.rotulo }} axisLine={false} tickLine={false}
                 tickFormatter={(v: number) => (Math.abs(v) >= 10000 ? compacto.format(v) : v.toLocaleString("pt-BR"))}
               />
-              <Tooltip cursor={{ fill: "#f5f5f5" }} content={<DicaMes />} />
+              <Tooltip cursor={{ fill: GRAFICO.realce }} content={<DicaMes />} />
               {SERIES.map((s) => (
                 <Bar key={s.chave} dataKey={s.chave} name={s.nome} fill={s.cor} maxBarSize={24} radius={[4, 4, 0, 0]} />
               ))}
@@ -184,7 +185,7 @@ export default function PainelMeiPage() {
           </ResponsiveContainer>
         </div>
 
-        <div className="rounded-md border">
+        <div className="[--borda-tabela:0rem]">
           <Table>
             <TableHeader>
               <TableRow>
@@ -203,11 +204,11 @@ export default function PainelMeiPage() {
                 return (
                   <TableRow key={m.mes} className={antes ? "text-slate-400" : ""}>
                     <TableCell>{MESES_LONGOS[m.mes - 1]}{antes && <span className="ml-1 text-xs">(antes da abertura)</span>}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{formatarMoeda(m.semDocumento)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{formatarMoeda(m.comDocumento)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{m.devolucoes > 0 ? formatarMoeda(m.devolucoes) : ""}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums font-medium">{formatarMoeda(m.receita)}</TableCell>
-                    <TableCell className="text-right font-mono tabular-nums">{formatarMoeda(m.compras)}</TableCell>
+                    <TableCell className="text-right tabular-nums tabular-nums">{formatarMoeda(m.semDocumento)}</TableCell>
+                    <TableCell className="text-right tabular-nums tabular-nums">{formatarMoeda(m.comDocumento)}</TableCell>
+                    <TableCell className="text-right tabular-nums tabular-nums">{m.devolucoes > 0 ? formatarMoeda(m.devolucoes) : ""}</TableCell>
+                    <TableCell className="text-right tabular-nums tabular-nums font-medium">{formatarMoeda(m.receita)}</TableCell>
+                    <TableCell className="text-right tabular-nums tabular-nums">{formatarMoeda(m.compras)}</TableCell>
                     <TableCell className="text-right">
                       {!antes && (
                         <Button
@@ -251,14 +252,14 @@ function DicaMes({ active, payload, label }: {
 }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-md border bg-white px-3 py-2 text-sm shadow-sm">
+    <div className="rounded-md bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-slate-900/10">
       <p className="mb-1 text-xs text-slate-500">{label}</p>
       {SERIES.map((s) => {
         const item = payload.find((p) => p.dataKey === s.chave);
         return (
           <p key={s.chave} className="flex items-center gap-2">
             <span className="inline-block h-0.5 w-3" style={{ backgroundColor: s.cor }} aria-hidden />
-            <strong className="font-mono tabular-nums">{formatarMoeda(item?.value ?? 0)}</strong>
+            <strong className="tabular-nums tabular-nums">{formatarMoeda(item?.value ?? 0)}</strong>
             <span className="text-slate-500">{s.nome}</span>
           </p>
         );

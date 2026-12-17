@@ -76,7 +76,7 @@ export default function InventarioPage() {
         />
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -97,10 +97,10 @@ export default function InventarioPage() {
               const diferenca = valor.trim() === "" ? null : numero(valor) - p.estoqueAtual;
               return (
                 <TableRow key={p.id}>
-                  <TableCell className="font-mono text-sm">{p.codigo}</TableCell>
+                  <TableCell className="tabular-nums text-sm">{p.codigo}</TableCell>
                   <TableCell className="font-medium">{p.nome}</TableCell>
                   <TableCell>{p.unidadeMedida}</TableCell>
-                  <TableCell className="text-right font-mono">{formatarQuantidade(p.estoqueAtual)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatarQuantidade(p.estoqueAtual)}</TableCell>
                   <TableCell>
                     <Input
                       type="number" min={0} step="0.001"
@@ -109,7 +109,7 @@ export default function InventarioPage() {
                       onChange={(e) => setContagens((c) => ({ ...c, [p.id]: e.target.value }))}
                     />
                   </TableCell>
-                  <TableCell className={`text-right font-mono ${
+                  <TableCell className={`text-right tabular-nums ${
                     diferenca == null || diferenca === 0 ? "text-slate-400" : diferenca > 0 ? "text-emerald-600" : "text-red-600"
                   }`}>
                     {diferenca == null ? "" : `${diferenca > 0 ? "+" : ""}${formatarQuantidade(Math.round(diferenca * 1000) / 1000)}`}

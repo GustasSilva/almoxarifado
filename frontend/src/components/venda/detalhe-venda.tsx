@@ -113,7 +113,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 rounded-lg border bg-white p-4 shadow-xs text-sm md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 rounded-lg bg-white p-5 text-sm md:grid-cols-2 lg:grid-cols-4">
         <Info rotulo="Cliente">
           {venda.cliente
             ? <>{venda.cliente.nome}{venda.cliente.cpfCnpj && <div className="text-slate-500">{formatarDocumento(venda.cliente.cpfCnpj)}</div>}</>
@@ -128,7 +128,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         <Info rotulo="Nota">
           {venda.chaveNota
             ? <>
-                <span className="font-mono text-xs">{formatarChave(venda.chaveNota)}</span>
+                <span className="tabular-nums text-xs">{formatarChave(venda.chaveNota)}</span>
                 <div className="text-slate-500">{venda.documento === "NOTA_SISTEMA" ? "NF-e emitida pelo sistema" : "Emitida fora do sistema"}</div>
               </>
             : venda.documento === "SEM_NOTA" ? "Sem nota" : "—"}
@@ -143,7 +143,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
         {venda.observacao && <div className="md:col-span-2 lg:col-span-4"><Info rotulo="Observação">{venda.observacao}</Info></div>}
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -159,14 +159,14 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           <TableBody>
             {venda.itens.map((i) => (
               <TableRow key={i.id}>
-                <TableCell className="font-mono text-sm">{i.produto.codigo}</TableCell>
+                <TableCell className="tabular-nums text-sm">{i.produto.codigo}</TableCell>
                 <TableCell className="font-medium whitespace-normal">{i.produto.nome}</TableCell>
-                <TableCell className="text-right font-mono">{formatarQuantidade(i.quantidade)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarQuantidade(i.quantidade)}</TableCell>
                 <TableCell>{i.produto.unidadeMedida}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(i.precoUnitario)}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(i.valorTotal)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(i.precoUnitario)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(i.valorTotal)}</TableCell>
                 {faturada && (
-                  <TableCell className="text-right font-mono text-slate-500">
+                  <TableCell className="text-right tabular-nums text-slate-500">
                     {i.quantidadeDevolvida > 0 ? formatarQuantidade(i.quantidadeDevolvida) : ""}
                   </TableCell>
                 )}
@@ -188,7 +188,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
           {venda.desconto > 0 && (
             <div>Subtotal {formatarMoeda(venda.subtotal)} · desconto −{formatarMoeda(venda.desconto)}</div>
           )}
-          <div className="text-lg font-bold text-slate-900">Total <span className="font-mono">{formatarMoeda(venda.total)}</span></div>
+          <div className="text-lg font-bold text-slate-900">Total <span className="tabular-nums">{formatarMoeda(venda.total)}</span></div>
           {venda.valorDevolvido > 0 && <div className="text-amber-700">Devolvido {formatarMoeda(venda.valorDevolvido)}</div>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -217,7 +217,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
             </Button>
           )}
           {venda.status === "FATURADA" && (
-            <Button className="bg-emerald-600 hover:bg-emerald-700" onClick={() => setAcao("entregar")}>
+            <Button className="bg-blue-700 hover:bg-blue-800" onClick={() => setAcao("entregar")}>
               <PackageCheck size={16} className="mr-2" />Marcar entregue
             </Button>
           )}
@@ -328,7 +328,7 @@ export function DetalheVenda({ venda, onMudou }: { venda: Venda; onMudou: (v: Ve
 function Info({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div>
-      <div className="text-xs font-medium uppercase tracking-wide text-slate-400">{rotulo}</div>
+      <div className="text-sm text-slate-600">{rotulo}</div>
       <div className="mt-1 text-slate-800">{children}</div>
     </div>
   );
@@ -355,7 +355,7 @@ function CampoChave({ chave, onChange }: { chave: string; onChange: (v: string) 
     <div className="space-y-1">
       <Label htmlFor="chave-nota">Chave da nota</Label>
       <Input
-        id="chave-nota" className="font-mono text-xs" placeholder="44 caracteres do DANFE"
+        id="chave-nota" className="tabular-nums text-xs" placeholder="44 caracteres do DANFE"
         value={chave} onChange={(e) => onChange(e.target.value)}
       />
     </div>

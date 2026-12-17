@@ -11,7 +11,7 @@ import api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Marca } from "@/components/marca";
 
 const schema = z.object({
   email: z.string().email("E-mail inválido"),
@@ -42,36 +42,31 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50">
-      <Card className="w-full max-w-md shadow-lg">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-8 h-8 bg-blue-700 rounded-md flex items-center justify-center">
-              <span className="text-white text-xs font-bold">A</span>
-            </div>
-            <span className="font-semibold text-slate-700">Almoxarifado</span>
-          </div>
-          <CardTitle className="text-2xl">Entrar</CardTitle>
-          <CardDescription>Acesse o sistema de controle de estoque</CardDescription>
-        </CardHeader>
-        <CardContent>
+    <main className="flex min-h-screen items-center justify-center p-6">
+      <div className="w-full max-w-sm">
+        <div className="mb-5 flex items-center gap-3">
+          <Marca className="size-9" />
+          <span className="text-2xl font-semibold tracking-tight text-slate-900">Almoxarifado</span>
+        </div>
+        <div className="rounded-lg bg-white p-6">
+          <h1 className="mb-5 text-lg font-semibold text-slate-900">Entrar no sistema da loja</h1>
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
             <div className="space-y-1">
               <Label htmlFor="email">E-mail</Label>
               <Input id="email" type="email" placeholder="seu@email.com" {...register("email")} />
-              {errors.email && <p className="text-xs text-red-500">{errors.email.message}</p>}
+              {errors.email && <p className="text-xs text-red-700">{errors.email.message}</p>}
             </div>
             <div className="space-y-1">
               <Label htmlFor="senha">Senha</Label>
               <Input id="senha" type="password" placeholder="••••••••" {...register("senha")} />
-              {errors.senha && <p className="text-xs text-red-500">{errors.senha.message}</p>}
+              {errors.senha && <p className="text-xs text-red-700">{errors.senha.message}</p>}
             </div>
-            <Button type="submit" className="w-full bg-blue-700 hover:bg-blue-800" disabled={loading}>
+            <Button type="submit" className="h-10 w-full bg-blue-700 hover:bg-blue-800" disabled={loading}>
               {loading ? "Entrando..." : "Entrar"}
             </Button>
           </form>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </main>
   );
 }

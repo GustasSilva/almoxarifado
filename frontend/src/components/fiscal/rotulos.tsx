@@ -1,27 +1,27 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "@/lib/api";
-import { Badge } from "@/components/ui/badge";
+import { Situacao, type Tom } from "@/components/situacao";
 import { AmbienteFiscal, ConfiguracaoFiscal, NotaFiscalResumo, Page, StatusNotaFiscal } from "@/types";
 
-const STATUS: Record<StatusNotaFiscal, { rotulo: string; classe: string }> = {
-  PROCESSANDO: { rotulo: "Processando", classe: "bg-amber-100 text-amber-700 hover:bg-amber-100" },
-  AUTORIZADA: { rotulo: "Autorizada", classe: "bg-emerald-100 text-emerald-700 hover:bg-emerald-100" },
-  REJEITADA: { rotulo: "Rejeitada", classe: "bg-red-100 text-red-700 hover:bg-red-100" },
-  CANCELADA: { rotulo: "Cancelada", classe: "bg-slate-200 text-slate-700 hover:bg-slate-200" },
+const STATUS: Record<StatusNotaFiscal, [string, Tom]> = {
+  PROCESSANDO: ["Processando", "andamento"],
+  AUTORIZADA: ["Autorizada", "feito"],
+  REJEITADA: ["Rejeitada", "problema"],
+  CANCELADA: ["Cancelada", "feito"],
 };
 
 export function StatusNotaBadge({ status }: { status: StatusNotaFiscal }) {
-  const { rotulo, classe } = STATUS[status];
-  return <Badge className={classe}>{rotulo}</Badge>;
+  const [rotulo, tom] = STATUS[status];
+  return <Situacao tom={tom}>{rotulo}</Situacao>;
 }
 
 /** Nota de teste não vale como documento: avisa sempre que não for produção. */
 export function AmbienteBadge({ ambiente }: { ambiente: AmbienteFiscal }) {
   if (ambiente === "PRODUCAO") return null;
   return (
-    <Badge variant="outline" className="border-amber-300 text-amber-700">
+    <Situacao tom="atencao">
       {ambiente === "HOMOLOGACAO" ? "Homologação" : "Simulação"} · sem valor fiscal
-    </Badge>
+    </Situacao>
   );
 }
 

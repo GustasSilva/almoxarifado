@@ -63,11 +63,11 @@ export default function ComprasPage() {
       </p>
 
       {error ? (
-        <p className="rounded-lg border bg-white p-6 text-sm text-slate-600 shadow-xs">
+        <p className="rounded-lg bg-white p-6 text-sm text-slate-600">
           {mensagemErro(error, "Não foi possível montar a sugestão.")}
         </p>
       ) : isLoading || !data ? <Skeleton className="h-72" /> : grupos.length === 0 ? (
-        <div className="rounded-lg border bg-white p-10 text-center shadow-xs">
+        <div className="rounded-lg bg-white p-10 text-center">
           <p className="font-medium text-slate-800">Nada para comprar agora.</p>
           <p className="mt-1 text-sm text-slate-500">
             Nenhum produto está abaixo do mínimo. O estoque mínimo é definido no cadastro de cada produto.
@@ -83,14 +83,14 @@ export default function ComprasPage() {
 /** Acima do mínimo, então fora da lista; mas o estoque não chega ao fim do prazo. */
 function AcabamAntes({ dias, itens }: { dias: number; itens: ItemSugestao[] }) {
   return (
-    <section className="space-y-3 rounded-lg border bg-white p-5 shadow-xs" aria-labelledby="titulo-acabam">
+    <section className="space-y-3 rounded-lg bg-white p-5" aria-labelledby="titulo-acabam">
       <div>
         <h3 id="titulo-acabam" className="font-semibold text-slate-800">Acima do mínimo, mas acabam antes de {dias} dias</h3>
         <p className="text-sm text-slate-600">
           Ficam fora da lista e da soma. Se algum costuma faltar, aumente o estoque mínimo no cadastro do produto.
         </p>
       </div>
-      <div className="rounded-md border">
+      <div className="[--borda-tabela:0rem]">
         <Table>
           <TableHeader>
             <TableRow>
@@ -110,14 +110,14 @@ function AcabamAntes({ dias, itens }: { dias: number; itens: ItemSugestao[] }) {
                   <span className="font-medium text-slate-800">{i.nome}</span>
                   <span className="block text-xs text-slate-500">{i.codigo}{i.fornecedorNome && ` · ${i.fornecedorNome}`}</span>
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{formatarQuantidade(i.disponivel)} {i.unidade}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums tabular-nums">{formatarQuantidade(i.disponivel)} {i.unidade}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">
                   {i.minimo > 0 ? formatarQuantidade(i.minimo) : <span className="font-sans text-xs text-slate-500">não definido</span>}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{formatarQuantidade(i.vendaPorDia)}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{formatarQuantidade(i.vendaPorDia)}</TableCell>
                 <TableCell className="text-right font-medium tabular-nums">{i.coberturaDias} {i.coberturaDias === 1 ? "dia" : "dias"}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{formatarQuantidade(i.quantidadeCompra)} {i.unidadeCompra}</TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{i.custoEstimado == null ? "—" : formatarMoeda(i.custoEstimado)}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{formatarQuantidade(i.quantidadeCompra)} {i.unidadeCompra}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{i.custoEstimado == null ? "—" : formatarMoeda(i.custoEstimado)}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -137,7 +137,7 @@ function Grupo({ nome, itens }: { nome: string; itens: ItemSugestao[] }) {
   }
 
   return (
-    <section className="space-y-3 rounded-lg border bg-white p-5 shadow-xs" aria-label={nome}>
+    <section className="space-y-3 rounded-lg bg-white p-5" aria-label={nome}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="font-semibold text-slate-800">{nome}</h3>
@@ -147,7 +147,7 @@ function Grupo({ nome, itens }: { nome: string; itens: ItemSugestao[] }) {
         </div>
         <Button variant="outline" size="sm" onClick={copiar}><Copy size={14} className="mr-2" />Copiar lista</Button>
       </div>
-      <div className="rounded-md border">
+      <div className="[--borda-tabela:0rem]">
         <Table>
           <TableHeader>
             <TableRow>
@@ -167,27 +167,27 @@ function Grupo({ nome, itens }: { nome: string; itens: ItemSugestao[] }) {
                   <span className="font-medium text-slate-800">{i.nome}</span>
                   <span className="block text-xs text-slate-500">{i.codigo}</span>
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums tabular-nums">
                   {formatarQuantidade(i.disponivel)} {i.unidade}
                   {i.motivo === "ACABOU" && <span className="block font-sans text-xs text-slate-500">acabou</span>}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums tabular-nums">
                   {i.minimo > 0 ? formatarQuantidade(i.minimo) : <span className="font-sans text-xs text-slate-500">não definido</span>}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums tabular-nums">
                   {i.vendaPorDia > 0 ? formatarQuantidade(i.vendaPorDia) : <span className="font-sans text-xs text-slate-500">sem venda</span>}
                 </TableCell>
                 <TableCell className="text-right">
-                  <span className="font-mono font-semibold tabular-nums">{formatarQuantidade(i.quantidadeCompra)} {i.unidadeCompra}</span>
+                  <span className="tabular-nums font-semibold tabular-nums">{formatarQuantidade(i.quantidadeCompra)} {i.unidadeCompra}</span>
                   {i.unidadeCompra !== i.unidade && (
                     <span className="block text-xs text-slate-500">{formatarQuantidade(i.quantidade)} {i.unidade}</span>
                   )}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">
+                <TableCell className="text-right tabular-nums tabular-nums">
                   {i.ultimoPreco == null ? <span className="font-sans text-xs text-slate-500">sem preço</span> : `${formatarMoeda(i.ultimoPreco)}/${i.unidade}`}
                   {i.ultimaCompra && <span className="block font-sans text-xs text-slate-500">em {formatarData(i.ultimaCompra)}</span>}
                 </TableCell>
-                <TableCell className="text-right font-mono tabular-nums">{i.custoEstimado == null ? "—" : formatarMoeda(i.custoEstimado)}</TableCell>
+                <TableCell className="text-right tabular-nums tabular-nums">{i.custoEstimado == null ? "—" : formatarMoeda(i.custoEstimado)}</TableCell>
               </TableRow>
             ))}
           </TableBody>

@@ -11,6 +11,7 @@ import { Caixa, MeioPagamento, Page } from "@/types";
 import { MEIOS, TIPOS_MOVIMENTO, useCaixaAtual } from "@/components/financeiro/rotulos";
 import { numero } from "@/components/venda/itens-venda";
 import { Confirmacao } from "@/components/venda/confirmacao";
+import { Preco } from "@/components/preco";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,7 +78,7 @@ export default function CaixaPage() {
   return (
     <div className="space-y-6">
       {!caixa ? (
-        <div className="rounded-lg border bg-white p-6 shadow-xs flex flex-wrap items-center justify-between gap-4">
+        <div className="rounded-lg bg-white p-6 flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <Lock className="text-slate-400" />
             <div>
@@ -91,11 +92,11 @@ export default function CaixaPage() {
         </div>
       ) : (
         <>
-          <div className="rounded-lg border bg-white p-5 shadow-xs space-y-4">
+          <div className="rounded-lg bg-white p-5 space-y-4">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Dinheiro na gaveta</p>
-                <p className="text-4xl font-semibold text-slate-900 mt-1" data-testid="dinheiro-gaveta">{formatarMoeda(caixa.dinheiroEsperado)}</p>
+                <p className="text-sm text-slate-600">Dinheiro na gaveta</p>
+                <p className="my-2 text-6xl text-slate-900"><Preco valor={caixa.dinheiroEsperado} data-testid="dinheiro-gaveta" /></p>
                 <p className="text-sm text-slate-500 mt-1">
                   Aberto {formatarDataHora(caixa.abertoEm)} por {caixa.abertoPor}, com {formatarMoeda(caixa.valorInicial)} de troco.
                 </p>
@@ -116,13 +117,13 @@ export default function CaixaPage() {
               {(Object.keys(MEIOS) as MeioPagamento[]).map((m) => (
                 <div key={m} className="rounded-md bg-slate-50 px-3 py-2">
                   <dt className="text-slate-500">{MEIOS[m]}</dt>
-                  <dd className="font-mono font-medium text-slate-800">{formatarMoeda(caixa.totalPorMeio[m] ?? 0)}</dd>
+                  <dd className="tabular-nums font-medium text-slate-800">{formatarMoeda(caixa.totalPorMeio[m] ?? 0)}</dd>
                 </div>
               ))}
             </dl>
           </div>
 
-          <div className="rounded-lg border bg-white shadow-xs">
+          <div className="rounded-lg bg-white">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -148,7 +149,7 @@ export default function CaixaPage() {
                         : m.descricao}
                     </TableCell>
                     <TableCell>{MEIOS[m.meio]}</TableCell>
-                    <TableCell className={`text-right font-mono ${m.valor < 0 ? "text-red-700" : ""}`}>{formatarMoeda(m.valor)}</TableCell>
+                    <TableCell className={`text-right tabular-nums ${m.valor < 0 ? "text-red-700" : ""}`}>{formatarMoeda(m.valor)}</TableCell>
                     <TableCell className="text-sm text-slate-500">{m.usuario}</TableCell>
                   </TableRow>
                 ))}
@@ -159,8 +160,8 @@ export default function CaixaPage() {
       )}
 
       <div className="space-y-2">
-        <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-600">Caixas fechados</h3>
-        <div className="rounded-lg border bg-white shadow-xs">
+        <h3 className="font-semibold text-slate-900">Caixas fechados</h3>
+        <div className="rounded-lg bg-white">
           <Table>
             <TableHeader>
               <TableRow>
@@ -180,9 +181,9 @@ export default function CaixaPage() {
                 <TableRow key={c.id}>
                   <TableCell className="text-sm">{formatarDataHora(c.abertoEm)} · {c.abertoPor}</TableCell>
                   <TableCell className="text-sm">{formatarDataHora(c.fechadoEm)} · {c.fechadoPor}</TableCell>
-                  <TableCell className="text-right font-mono">{formatarMoeda(c.dinheiroEsperado)}</TableCell>
-                  <TableCell className="text-right font-mono">{formatarMoeda(c.valorContado)}</TableCell>
-                  <TableCell className={`text-right font-mono ${(c.diferenca ?? 0) < 0 ? "text-red-700" : (c.diferenca ?? 0) > 0 ? "text-amber-700" : ""}`}>
+                  <TableCell className="text-right tabular-nums">{formatarMoeda(c.dinheiroEsperado)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatarMoeda(c.valorContado)}</TableCell>
+                  <TableCell className={`text-right tabular-nums ${(c.diferenca ?? 0) < 0 ? "text-red-700" : (c.diferenca ?? 0) > 0 ? "text-amber-700" : ""}`}>
                     {(c.diferenca ?? 0) === 0 ? "Bateu" : formatarMoeda(c.diferenca)}
                   </TableCell>
                   <TableCell className="whitespace-normal text-sm text-slate-500">{c.observacao ?? ""}</TableCell>

@@ -12,6 +12,7 @@ import { Cliente, Fornecedor, MeioPagamento, Page, ResumoTitulos, TipoTitulo, Ti
 import { MEIOS, StatusTituloBadge, rotuloParcela, useCaixaAtual } from "@/components/financeiro/rotulos";
 import { numero, paraCampo } from "@/components/venda/itens-venda";
 import { Button } from "@/components/ui/button";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -65,23 +66,16 @@ function Contas() {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex rounded-lg border bg-white p-1 shadow-xs" role="group" aria-label="Tipo de conta">
-          {(["RECEBER", "PAGAR"] as TipoTitulo[]).map((t) => (
-            <button
-              key={t} type="button" aria-pressed={tipo === t}
-              className={`rounded-md px-4 py-1.5 text-sm ${tipo === t ? "bg-blue-700 text-white" : "text-slate-600 hover:bg-slate-100"}`}
-              onClick={() => { setTipo(t); setPagina(0); }}
-            >
-              {t === "RECEBER" ? "A receber" : "A pagar"}
-            </button>
-          ))}
-        </div>
+        <Segmentado
+          rotulo="Tipo de conta" opcoes={[["RECEBER", "A receber"], ["PAGAR", "A pagar"]]} valor={tipo}
+          onChange={(t) => { setTipo(t); setPagina(0); }}
+        />
         <Button variant="outline" onClick={() => setNova(true)}>
           <Plus size={16} className="mr-2" />Nova conta {receber ? "a receber" : "a pagar"}
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 divide-slate-200 rounded-lg bg-white py-5 max-sm:divide-y sm:grid-cols-3 sm:divide-x">
         <Resumo rotulo="Em aberto" valor={resumo?.emAberto} />
         <Resumo rotulo="Vencido" valor={resumo?.vencido} alerta={(resumo?.vencido ?? 0) > 0} />
         <Resumo rotulo="Vence nos próximos 7 dias" valor={resumo?.venceEm7Dias} />
@@ -106,7 +100,7 @@ function Contas() {
         </div>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -126,15 +120,15 @@ function Contas() {
             )}
             {data?.content.map((t) => (
               <TableRow key={t.id} className="cursor-pointer" onClick={() => setAberto({ titulo: t, pagando: false })}>
-                <TableCell className="font-mono text-sm">{formatarData(t.vencimento)}</TableCell>
+                <TableCell className="tabular-nums text-sm">{formatarData(t.vencimento)}</TableCell>
                 <TableCell className="whitespace-normal">
                   {t.descricao}
                   {rotuloParcela(t) && <span className="ml-2 text-xs text-slate-500">parcela {rotuloParcela(t)}</span>}
                   {t.documento && <span className="ml-2 text-xs text-slate-500">doc. {t.documento}</span>}
                 </TableCell>
                 <TableCell className="whitespace-normal">{(receber ? t.clienteNome : t.fornecedorNome) ?? "—"}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(t.valor)}</TableCell>
-                <TableCell className="text-right font-mono">{formatarMoeda(t.saldo)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(t.valor)}</TableCell>
+                <TableCell className="text-right tabular-nums">{formatarMoeda(t.saldo)}</TableCell>
                 <TableCell><StatusTituloBadge titulo={t} /></TableCell>
                 <TableCell className="text-right">
                   {t.status === "ABERTO" && (
@@ -176,8 +170,8 @@ function Contas() {
 
 function Resumo({ rotulo, valor, alerta = false }: { rotulo: string; valor?: number; alerta?: boolean }) {
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-xs">
-      <p className="text-xs font-medium uppercase tracking-wide text-slate-500">{rotulo}</p>
+    <div className="px-5 max-sm:py-3">
+      <p className="text-sm text-slate-600">{rotulo}</p>
       <p className={`mt-1 text-2xl font-semibold ${alerta ? "text-red-700" : "text-slate-800"}`}>{formatarMoeda(valor ?? 0)}</p>
     </div>
   );
@@ -254,8 +248,8 @@ function DetalheTitulo({ inicial, pagandoInicial, onFechar }: { inicial: Titulo;
 
         <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
           <div><dt className="text-slate-500">Vencimento</dt><dd className="font-medium">{formatarData(titulo.vencimento)}</dd></div>
-          <div><dt className="text-slate-500">Valor</dt><dd className="font-mono">{formatarMoeda(titulo.valor)}</dd></div>
-          <div><dt className="text-slate-500">Saldo</dt><dd className="font-mono font-semibold" data-testid="saldo-conta">{formatarMoeda(titulo.saldo)}</dd></div>
+          <div><dt className="text-slate-500">Valor</dt><dd className="tabular-nums">{formatarMoeda(titulo.valor)}</dd></div>
+          <div><dt className="text-slate-500">Saldo</dt><dd className="tabular-nums font-semibold" data-testid="saldo-conta">{formatarMoeda(titulo.saldo)}</dd></div>
           <div><dt className="text-slate-500">Situação</dt><dd><StatusTituloBadge titulo={titulo} /></dd></div>
         </dl>
         <p className="text-xs text-slate-500">
@@ -283,8 +277,8 @@ function DetalheTitulo({ inicial, pagandoInicial, onFechar }: { inicial: Titulo;
                     <TableCell className="text-sm whitespace-normal">
                       {b.tipo === "DEVOLUCAO" ? "Devolução de mercadoria" : MEIOS[b.meio!]} · {b.usuario}
                     </TableCell>
-                    <TableCell className="text-right font-mono">{formatarMoeda(b.valor)}</TableCell>
-                    <TableCell className="text-right font-mono text-sm">
+                    <TableCell className="text-right tabular-nums">{formatarMoeda(b.valor)}</TableCell>
+                    <TableCell className="text-right tabular-nums text-sm">
                       {b.juros > 0 && `+${formatarMoeda(b.juros)}`} {b.desconto > 0 && `−${formatarMoeda(b.desconto)}`}
                     </TableCell>
                     <TableCell className="text-right">

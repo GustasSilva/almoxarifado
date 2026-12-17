@@ -7,7 +7,7 @@ import { formatarMoeda, formatarQuantidade } from "@/lib/formato";
 import { DashboardResponse, PainelMei, ResumoTitulos } from "@/types";
 import { ESTADO_TETO, IconeEstado, Medidor, formatarPercentual, nivelTeto } from "@/components/mei/medidor";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Cartao } from "./cartao";
+import { Parte, Quadro } from "./cartao";
 
 const ALERTAS_VISIVEIS = 4;
 
@@ -21,13 +21,13 @@ export function Acompanhar() {
 
   return (
     <section aria-labelledby="titulo-acompanhar" className="space-y-4">
-      <h3 id="titulo-acompanhar" className="text-lg font-semibold text-slate-900">Para acompanhar</h3>
-      <div className={`grid gap-4 ${painel ? "lg:grid-cols-3" : "lg:grid-cols-2"}`}>
+      <h2 id="titulo-acompanhar" className="text-lg font-semibold text-slate-900">Para acompanhar</h2>
+      <Quadro className={painel ? "lg:grid-cols-3" : "lg:grid-cols-2"}>
         {/* Sem empresa cadastrada não há limite para mostrar */}
         {painel && <LimiteMei painel={painel} />}
         <Contas />
         <EstoqueBaixo />
-      </div>
+      </Quadro>
     </section>
   );
 }
@@ -35,12 +35,12 @@ export function Acompanhar() {
 function LimiteMei({ painel }: { painel: PainelMei }) {
   const nivel = nivelTeto(painel.faixa);
   return (
-    <Cartao titulo={`Limite do MEI em ${painel.ano}`} link={{ href: "/dashboard/mei", texto: "Ver painel" }}>
+    <Parte titulo={`Limite do MEI em ${painel.ano}`} link={{ href: "/dashboard/mei", texto: "Ver painel" }}>
       <p className="text-3xl font-semibold text-slate-900" data-testid="dashboard-teto">{formatarPercentual(painel.percentual)}</p>
       <p className="mb-4 mt-1 text-sm text-slate-600">{formatarMoeda(painel.receita)} de {formatarMoeda(painel.limite)}</p>
       <Medidor percentual={painel.percentual} nivel={nivel} marcas={[70, 90, 100]} rotulo="Limite do MEI usado" />
       <p className="mt-4 flex items-center gap-2 text-sm text-slate-700"><IconeEstado nivel={nivel} />{ESTADO_TETO[painel.faixa]}</p>
-    </Cartao>
+    </Parte>
   );
 }
 
@@ -56,7 +56,7 @@ function Contas() {
   const pagarVencido = pagar?.vencido ?? 0;
 
   return (
-    <Cartao titulo="Contas" link={{ href: "/dashboard/contas", texto: "Ver contas" }}>
+    <Parte titulo="Contas" link={{ href: "/dashboard/contas", texto: "Ver contas" }}>
       <dl className="space-y-4">
         <Conta
           href="/dashboard/contas?tipo=RECEBER&situacao=VENCIDOS" rotulo="A receber vencido" valor={receber?.vencido}
@@ -67,7 +67,7 @@ function Contas() {
           nota={pagarVencido > 0 ? `${formatarMoeda(pagarVencido)} já vencido` : "Nada vencido"} notaAlerta={pagarVencido > 0}
         />
       </dl>
-    </Cartao>
+    </Parte>
   );
 }
 
@@ -89,12 +89,12 @@ function EstoqueBaixo() {
     queryFn: () => api.get("/api/dashboard").then((r) => r.data),
     refetchInterval: 60_000,
   });
-  if (!data) return <Skeleton className="h-64 rounded-xl" />;
+  if (!data) return <Skeleton className="mx-6 h-56" />;
   const alertas = data.alertasEstoqueMinimo;
   const restantes = alertas.length - ALERTAS_VISIVEIS;
 
   return (
-    <Cartao titulo="Estoque baixo" link={{ href: "/dashboard/compras", texto: "Ver o que comprar" }}>
+    <Parte titulo="Estoque baixo" link={{ href: "/dashboard/compras", texto: "Ver o que comprar" }}>
       {alertas.length === 0 ? (
         <p className="text-sm text-slate-600">Nenhum produto abaixo do mínimo.</p>
       ) : (
@@ -113,6 +113,6 @@ function EstoqueBaixo() {
       <p className="mt-4 border-t border-slate-100 pt-3 text-sm text-slate-600">
         {formatarMoeda(Math.round(data.estoque.valorTotalEmEstoque * 100) / 100)} em estoque, {data.estoque.produtosAtivos} {data.estoque.produtosAtivos === 1 ? "produto ativo" : "produtos ativos"}
       </p>
-    </Cartao>
+    </Parte>
   );
 }

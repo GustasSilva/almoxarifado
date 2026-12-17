@@ -65,7 +65,7 @@ export default function FornecedoresPage() {
         </Button>
       </div>
 
-      <div className="rounded-lg border bg-white shadow-xs">
+      <div className="rounded-lg bg-white">
         <Table>
           <TableHeader>
             <TableRow>
@@ -83,7 +83,7 @@ export default function FornecedoresPage() {
             {data.map((f) => (
               <TableRow key={f.id}>
                 <TableCell className="font-medium">{f.razaoSocial}</TableCell>
-                <TableCell className="font-mono text-sm">{formatarDocumento(f.cnpj)}</TableCell>
+                <TableCell className="tabular-nums text-sm">{formatarDocumento(f.cnpj)}</TableCell>
                 <TableCell className="text-slate-500">{f.email ?? "-"}</TableCell>
                 <TableCell className="text-slate-500">{f.telefone ?? "-"}</TableCell>
                 <TableCell className="text-right">

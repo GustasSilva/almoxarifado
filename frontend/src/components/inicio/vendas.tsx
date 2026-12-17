@@ -7,12 +7,15 @@ import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, 
 import api from "@/lib/api";
 import { mensagemErro } from "@/lib/erro";
 import { formatarMoeda, formatarQuantidade } from "@/lib/formato";
+import { GRAFICO } from "@/lib/cores";
 import { cn } from "@/lib/utils";
 import { FormaPagamento, PeriodoVendas, VendasPeriodo } from "@/types";
 import { FORMAS } from "@/components/venda/rotulos";
+import { Preco } from "@/components/preco";
+import { Segmentado } from "@/components/ui/segmentado";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TrendingDown, TrendingUp } from "lucide-react";
-import { Cartao } from "./cartao";
+import { Parte, Quadro } from "./cartao";
 
 const PERIODOS: { valor: PeriodoVendas; nome: string; titulo: string; anterior: string }[] = [
   { valor: "DIAS_7", nome: "7 dias", titulo: "nos últimos 7 dias", anterior: "nos 7 dias anteriores" },
@@ -20,14 +23,13 @@ const PERIODOS: { valor: PeriodoVendas; nome: string; titulo: string; anterior: 
   { valor: "MESES_12", nome: "12 meses", titulo: "nos últimos 12 meses", anterior: "nos 12 meses anteriores" },
 ];
 
-const AZUL = "#257de0";
 /** Cores categóricas na ordem validada para daltonismo; cada forma tem sempre a sua. */
 const COR_DA_FORMA: Record<FormaPagamento, string> = {
-  DINHEIRO: AZUL,
-  PIX: "#f47230",
-  DEBITO: "#00b894",
-  CREDITO: "#f2a600",
-  PRAZO: "#ee7fac",
+  DINHEIRO: GRAFICO.azul,
+  PIX: GRAFICO.laranja,
+  DEBITO: GRAFICO.verde,
+  CREDITO: GRAFICO.amarelo,
+  PRAZO: GRAFICO.rosa,
 };
 
 const compacto = new Intl.NumberFormat("pt-BR", { notation: "compact", maximumFractionDigits: 1 });
@@ -66,35 +68,19 @@ export function Vendas() {
 
   return (
     <section aria-labelledby="titulo-vendas" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="titulo-vendas" className="text-lg font-semibold text-slate-900">Vendas</h3>
-        <div role="group" aria-label="Período" className="flex rounded-lg bg-slate-200/70 p-0.5">
-          {PERIODOS.map((p) => (
-            <button
-              key={p.valor} type="button" aria-pressed={periodo === p.valor} onClick={() => setPeriodo(p.valor)}
-              className={cn(
-                "rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blue-600",
-                periodo === p.valor ? "bg-white font-medium text-slate-900 shadow-xs" : "text-slate-600 hover:text-slate-900"
-              )}
-            >
-              {p.nome}
-            </button>
-          ))}
-        </div>
-      </div>
-
+      <h2 id="titulo-vendas" className="sr-only">Vendas</h2>
       {error && !data ? (
-        <Cartao><p className="text-sm text-slate-600">{mensagemErro(error, "Não foi possível carregar as vendas.")}</p></Cartao>
+        <p className="rounded-lg bg-white p-6 text-sm text-slate-600">{mensagemErro(error, "Não foi possível carregar as vendas.")}</p>
       ) : !data ? (
-        <Skeleton className="h-[26rem] rounded-xl" />
+        <Skeleton className="h-[32rem] rounded-lg" />
       ) : (
         <div className={cn("space-y-4 transition-opacity", isPlaceholderData && "opacity-60")} aria-busy={isPlaceholderData}>
-          <VendasNoTempo dados={data} />
+          <VendasNoTempo dados={data} periodo={periodo} onPeriodo={setPeriodo} />
           {data.vendas > 0 && (
-            <div className="grid gap-4 lg:grid-cols-2">
+            <Quadro className="lg:grid-cols-2">
               <MaisVendidos dados={data} />
               <FormasDePagamento dados={data} />
-            </div>
+            </Quadro>
           )}
         </div>
       )}
@@ -102,64 +88,74 @@ export function Vendas() {
   );
 }
 
-function VendasNoTempo({ dados }: { dados: VendasPeriodo }) {
+function VendasNoTempo({ dados, periodo: escolhido, onPeriodo }: {
+  dados: VendasPeriodo; periodo: PeriodoVendas; onPeriodo: (p: PeriodoVendas) => void;
+}) {
   const periodo = PERIODOS.find((p) => p.valor === dados.periodo)!;
   const maior = Math.max(...dados.serie.map((p) => p.receita));
 
   return (
-    <Cartao className="grid gap-6 p-6 lg:grid-cols-[1fr_12rem]">
-      <div className="min-w-0">
-        <p className="text-sm text-slate-600">Total {periodo.titulo}, já sem as devoluções</p>
-        <p className="mt-1 text-5xl font-semibold tracking-tight text-slate-900" data-testid="vendas-total">{formatarMoeda(dados.receita)}</p>
-        <Comparacao atual={dados.receita} anterior={dados.receitaAnterior} quando={periodo.anterior} />
-
-        {dados.vendas === 0 ? (
-          <p className="mt-6 rounded-lg bg-slate-50 px-4 py-12 text-center text-sm text-slate-600">
-            Nenhuma venda {periodo.titulo}. Elas aparecem aqui assim que você vender no{" "}
-            <Link href="/dashboard/balcao" className="text-blue-700 underline">balcão</Link>.
-          </p>
-        ) : (
-          <div className="relative mt-5">
-            <div className="h-64" aria-hidden>
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={dados.serie} barCategoryGap="20%" margin={{ top: 22, right: 4, bottom: 0, left: 0 }} accessibilityLayer={false}>
-                  <CartesianGrid vertical={false} stroke="#e7e7e7" />
-                  <XAxis
-                    dataKey="inicio" tickFormatter={(d: string) => rotuloEixo(d, dados.periodo)}
-                    interval="equidistantPreserveStart" minTickGap={14}
-                    tick={{ fontSize: 12, fill: "#666666" }} axisLine={{ stroke: "#c2c2c2" }} tickLine={false}
-                  />
-                  <YAxis
-                    width={48} niceTicks="snap125" tick={{ fontSize: 12, fill: "#666666" }} axisLine={false} tickLine={false}
-                    tickFormatter={(v: number) => (Math.abs(v) >= 10000 ? compacto.format(v) : v.toLocaleString("pt-BR"))}
-                  />
-                  <Tooltip cursor={{ fill: "#f1f5f9" }} content={<Dica periodo={dados.periodo} />} />
-                  <Bar dataKey="receita" fill={AZUL} activeBar={{ fill: "#1757ac" }} maxBarSize={24} radius={[4, 4, 0, 0]} isAnimationActive={false}>
-                    <LabelList dataKey="receita" content={(props) => <RotuloMaior {...props} maior={maior} />} />
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-            <table className="sr-only">
-              <caption>Vendas {periodo.titulo}</caption>
-              <thead><tr><th>{dados.periodo === "MESES_12" ? "Mês" : "Dia"}</th><th>Valor</th><th>Vendas</th></tr></thead>
-              <tbody>
-                {dados.serie.map((p) => (
-                  <tr key={p.inicio}><td>{rotuloLongo(p.inicio, dados.periodo)}</td><td>{formatarMoeda(p.receita)}</td><td>{p.vendas}</td></tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+    <div className="rounded-lg bg-white p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <p className="text-7xl text-slate-900"><Preco valor={dados.receita} data-testid="vendas-total" /></p>
+          <p className="mt-3 text-slate-700">vendidos {periodo.titulo}, já sem as devoluções</p>
+          <Comparacao atual={dados.receita} anterior={dados.receitaAnterior} quando={periodo.anterior} />
+        </div>
+        <Segmentado rotulo="Período" opcoes={PERIODOS.map((p) => [p.valor, p.nome] as const)} valor={escolhido} onChange={onPeriodo} />
       </div>
 
-      <dl className="flex flex-wrap gap-x-10 gap-y-6 border-slate-200 max-lg:border-t max-lg:pt-5 lg:flex-col lg:justify-center lg:border-l lg:pl-6">
-        <Numero rotulo="Hoje" valor={formatarMoeda(dados.receitaHoje)} nota={contarVendas(dados.vendasHoje)} />
-        <Numero rotulo="Vendas no período" valor={dados.vendas.toLocaleString("pt-BR")} />
-        <Numero rotulo="Valor médio por venda" valor={formatarMoeda(dados.valorMedio)} />
-      </dl>
-    </Cartao>
+      {dados.vendas === 0 ? (
+        <p className="mt-6 rounded-md bg-slate-50 px-4 py-12 text-center text-sm text-slate-600">
+          Nenhuma venda {periodo.titulo}. Elas aparecem aqui assim que você vender no{" "}
+          <Link href="/dashboard/balcao" className="text-blue-700 underline">balcão</Link>.
+        </p>
+      ) : (
+        <div className="relative mt-4">
+          <div className="h-72" aria-hidden>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={dados.serie} barCategoryGap="18%" margin={{ top: 22, right: 4, bottom: 0, left: 0 }} accessibilityLayer={false}>
+                <CartesianGrid vertical={false} stroke={GRAFICO.grade} />
+                <XAxis
+                  dataKey="inicio" tickFormatter={(d: string) => rotuloEixo(d, dados.periodo)}
+                  interval="equidistantPreserveStart" minTickGap={14}
+                  tick={{ fontSize: 12, fill: GRAFICO.rotulo }} axisLine={{ stroke: GRAFICO.linha }} tickLine={false}
+                />
+                <YAxis
+                  width={44} niceTicks="snap125" tick={{ fontSize: 12, fill: GRAFICO.rotulo }} axisLine={false} tickLine={false}
+                  tickFormatter={(v: number) => (Math.abs(v) >= 10000 ? compacto.format(v) : v.toLocaleString("pt-BR"))}
+                />
+                <Tooltip cursor={{ fill: GRAFICO.realce }} content={<Dica periodo={dados.periodo} />} />
+                <Bar dataKey="receita" fill={GRAFICO.azul} activeBar={{ fill: GRAFICO.azulForte }} maxBarSize={28} radius={[3, 3, 0, 0]} isAnimationActive={false}>
+                  <LabelList dataKey="receita" content={(props) => <RotuloMaior {...props} maior={maior} />} />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+          <table className="sr-only">
+            <caption>Vendas {periodo.titulo}</caption>
+            <thead><tr><th>{dados.periodo === "MESES_12" ? "Mês" : "Dia"}</th><th>Valor</th><th>Vendas</th></tr></thead>
+            <tbody>
+              {dados.serie.map((p) => (
+                <tr key={p.inicio}><td>{rotuloLongo(p.inicio, dados.periodo)}</td><td>{formatarMoeda(p.receita)}</td><td>{p.vendas}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <p className="mt-5 border-t border-slate-200 pt-4 text-sm text-slate-600">
+        Hoje: <Forte>{formatarMoeda(dados.receitaHoje)}</Forte>, {contarVendas(dados.vendasHoje)}.
+        {dados.vendas > 0 && (
+          <> No período, <Forte>{dados.vendas.toLocaleString("pt-BR")}</Forte> {dados.vendas === 1 ? "venda" : "vendas"}, <Forte>{formatarMoeda(dados.valorMedio)}</Forte> em média cada.</>
+        )}
+      </p>
+    </div>
   );
+}
+
+function Forte({ children }: { children: React.ReactNode }) {
+  return <strong className="font-semibold text-slate-900 tabular-nums">{children}</strong>;
 }
 
 function Comparacao({ atual, anterior, quando }: { atual: number; anterior?: number | null; quando: string }) {
@@ -167,22 +163,12 @@ function Comparacao({ atual, anterior, quando }: { atual: number; anterior?: num
   const variacao = Math.round(((atual - anterior) / anterior) * 100);
   const texto = variacao === 0 ? `Igual ao que vendeu ${quando}` : `${Math.abs(variacao)}% a ${variacao > 0 ? "mais" : "menos"} que ${quando}`;
   return (
-    <p className={cn("mt-2 flex items-center gap-1.5 text-sm font-medium",
+    <p className={cn("mt-1 flex items-center gap-1.5 text-sm font-medium",
       variacao > 0 ? "text-[#006c10]" : variacao < 0 ? "text-red-700" : "text-slate-600")}>
       {variacao > 0 && <TrendingUp size={16} aria-hidden />}
       {variacao < 0 && <TrendingDown size={16} aria-hidden />}
       {texto}
     </p>
-  );
-}
-
-function Numero({ rotulo, valor, nota }: { rotulo: string; valor: string; nota?: string }) {
-  return (
-    <div>
-      <dt className="text-sm text-slate-600">{rotulo}</dt>
-      <dd className="mt-0.5 text-2xl font-semibold text-slate-900">{valor}</dd>
-      {nota && <dd className="text-sm text-slate-500">{nota}</dd>}
-    </div>
   );
 }
 
@@ -192,7 +178,7 @@ function RotuloMaior({ x, y, width, value, maior }: {
 }) {
   if (Number(value) !== maior || maior <= 0) return null;
   return (
-    <text x={Number(x) + Number(width) / 2} y={Number(y) - 7} textAnchor="middle" fontSize={12} fontWeight={500} fill="#191919">
+    <text x={Number(x) + Number(width) / 2} y={Number(y) - 7} textAnchor="middle" fontSize={12} fontWeight={500} fill={GRAFICO.texto}>
       {formatarMoeda(Number(value))}
     </text>
   );
@@ -204,7 +190,7 @@ function Dica({ active, payload, periodo }: {
   const ponto = payload?.[0]?.payload;
   if (!active || !ponto) return null;
   return (
-    <div className="rounded-md border border-slate-200 bg-white px-3 py-2 text-sm shadow-sm">
+    <div className="rounded-md bg-white px-3 py-2 text-sm shadow-lg ring-1 ring-slate-900/10">
       <p className="text-xs text-slate-500">{rotuloLongo(ponto.inicio, periodo)}</p>
       <p className="font-semibold text-slate-900">{formatarMoeda(ponto.receita)}</p>
       <p className="text-slate-600">{contarVendas(ponto.vendas)}</p>
@@ -215,7 +201,7 @@ function Dica({ active, payload, periodo }: {
 function MaisVendidos({ dados }: { dados: VendasPeriodo }) {
   const maior = dados.maisVendidos[0]?.receita ?? 0;
   return (
-    <Cartao titulo="Mais vendidos" link={{ href: "/dashboard/analise", texto: "Ver análise" }}>
+    <Parte titulo="Mais vendidos" link={{ href: "/dashboard/analise", texto: "Ver análise" }}>
       <ol className="space-y-4">
         {dados.maisVendidos.map((p) => (
           <li key={p.produtoId}>
@@ -225,14 +211,14 @@ function MaisVendidos({ dados }: { dados: VendasPeriodo }) {
             </div>
             <div className="mt-1.5 flex items-center gap-3">
               <div className="flex-1" aria-hidden>
-                <div className="h-3 rounded-r-sm" style={{ width: `${(p.receita / maior) * 100}%`, backgroundColor: AZUL }} />
+                <div className="h-2 rounded-r-[3px]" style={{ width: `${(p.receita / maior) * 100}%`, backgroundColor: GRAFICO.azul }} />
               </div>
               <span className="w-16 shrink-0 text-right text-xs tabular-nums text-slate-500">{formatarQuantidade(p.quantidade)} {p.unidade}</span>
             </div>
           </li>
         ))}
       </ol>
-    </Cartao>
+    </Parte>
   );
 }
 
@@ -240,8 +226,8 @@ function FormasDePagamento({ dados }: { dados: VendasPeriodo }) {
   const usadas = dados.formas.filter((f) => f.receita > 0);
   const total = usadas.reduce((soma, f) => soma + f.receita, 0);
   return (
-    <Cartao titulo="Como os clientes pagaram">
-      <div className="flex h-3 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+    <Parte titulo="Como os clientes pagaram">
+      <div className="flex h-5 gap-0.5 overflow-hidden rounded-[3px]" aria-hidden>
         {usadas.map((f) => <div key={f.forma} style={{ flexGrow: f.receita / total, flexBasis: 0, backgroundColor: COR_DA_FORMA[f.forma] }} />)}
       </div>
       <ul className="mt-4 divide-y divide-slate-100">
@@ -254,6 +240,6 @@ function FormasDePagamento({ dados }: { dados: VendasPeriodo }) {
           </li>
         ))}
       </ul>
-    </Cartao>
+    </Parte>
   );
 }

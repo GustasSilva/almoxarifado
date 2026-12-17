@@ -10,6 +10,8 @@ import { formatarMoeda } from "@/lib/formato";
 import { FormaPagamento, Page, Produto, Venda } from "@/types";
 import { ItemEditavel, ItensVenda, itensValidos, numero, totalItem } from "@/components/venda/itens-venda";
 import { FORMAS } from "@/components/venda/rotulos";
+import { cn } from "@/lib/utils";
+import { Preco } from "@/components/preco";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -70,71 +72,77 @@ export default function BalcaoPage() {
     <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
       <ItensVenda itens={itens} onChange={setItens} produtos={produtos?.content ?? []} autoFocus />
 
-      <div className="space-y-4 rounded-lg border bg-white p-4 shadow-xs self-start">
-        <div className="flex justify-between text-sm text-slate-600">
-          <span>Subtotal</span>
-          <span className="font-mono">{formatarMoeda(subtotal)}</span>
-        </div>
-        <div className="space-y-1">
-          <Label htmlFor="desconto">Desconto (R$)</Label>
-          <Input
-            id="desconto" inputMode="decimal" placeholder="0,00"
-            aria-invalid={descontoInvalido}
-            value={desconto} onChange={(e) => setDesconto(e.target.value)}
-          />
-        </div>
-        <div className="flex justify-between items-baseline border-t pt-3">
-          <span className="font-semibold">Total</span>
-          <span className="text-2xl font-bold font-mono" data-testid="total-balcao">{formatarMoeda(total)}</span>
-        </div>
-
-        <div className="space-y-1">
-          <Label>Pagamento</Label>
-          <div className="grid grid-cols-2 gap-2">
-            {FORMAS_BALCAO.map((f) => (
-              <Button
-                key={f} type="button" variant={forma === f ? "default" : "outline"}
-                className={forma === f ? "bg-blue-700 hover:bg-blue-800" : ""}
-                aria-pressed={forma === f}
-                onClick={() => setForma(f)}
-              >
-                {FORMAS[f]}
-              </Button>
-            ))}
+      <div className="space-y-3 self-start lg:sticky lg:top-4">
+        {/* A etiqueta acende quando há o que cobrar */}
+        <div className={cn(
+          "rounded-lg px-5 pt-3 pb-4 transition-colors duration-200 motion-reduce:transition-none",
+          itens.length > 0 ? "bg-etiqueta text-slate-900" : "bg-white text-slate-400"
+        )}>
+          <div className="flex items-baseline justify-between text-sm font-medium">
+            <span>Total</span>
+            {valorDesconto > 0 && !descontoInvalido && <span>{formatarMoeda(subtotal)} menos {formatarMoeda(valorDesconto)}</span>}
           </div>
+          <p className="mt-1 text-right text-7xl"><Preco valor={total} data-testid="total-balcao" /></p>
         </div>
 
-        {forma === "DINHEIRO" && (
+        <div className="space-y-4 rounded-lg bg-white p-5">
           <div className="space-y-1">
-            <Label htmlFor="recebido">Recebido (R$)</Label>
-            <Input id="recebido" inputMode="decimal" value={recebido} onChange={(e) => setRecebido(e.target.value)} />
-            {troco != null && (
-              <p className={`text-sm ${troco < 0 ? "text-red-600" : "text-slate-600"}`}>
-                {troco < 0 ? `Faltam ${formatarMoeda(-troco)}` : <>Troco: <strong>{formatarMoeda(troco)}</strong></>}
-              </p>
-            )}
+            <Label htmlFor="desconto">Desconto (R$)</Label>
+            <Input
+              id="desconto" inputMode="decimal" placeholder="0,00"
+              aria-invalid={descontoInvalido}
+              value={desconto} onChange={(e) => setDesconto(e.target.value)}
+            />
           </div>
-        )}
 
-        <div className="space-y-1">
-          <Label htmlFor="chave">Chave da nota (se emitiu)</Label>
-          <Input
-            id="chave" placeholder="44 caracteres do DANFE" className="font-mono text-xs"
-            value={chave} onChange={(e) => setChave(e.target.value)}
-          />
+          <div className="space-y-1">
+            <Label>Pagamento</Label>
+            <div className="grid grid-cols-2 gap-2">
+              {FORMAS_BALCAO.map((f) => (
+                <Button
+                  key={f} type="button" variant={forma === f ? "default" : "outline"}
+                  className={forma === f ? "bg-blue-700 hover:bg-blue-800" : ""}
+                  aria-pressed={forma === f}
+                  onClick={() => setForma(f)}
+                >
+                  {FORMAS[f]}
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {forma === "DINHEIRO" && (
+            <div className="space-y-1">
+              <Label htmlFor="recebido">Recebido (R$)</Label>
+              <Input id="recebido" inputMode="decimal" value={recebido} onChange={(e) => setRecebido(e.target.value)} />
+              {troco != null && (
+                <p className={cn("flex items-baseline justify-between pt-2", troco < 0 ? "text-red-700" : "text-slate-900")}>
+                  {troco < 0 ? "Faltam" : "Troco"} <strong className="text-2xl font-semibold tabular-nums">{formatarMoeda(Math.abs(troco))}</strong>
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="space-y-1">
+            <Label htmlFor="chave">Chave da nota (se emitiu)</Label>
+            <Input
+              id="chave" placeholder="44 caracteres do DANFE" className="tabular-nums text-xs"
+              value={chave} onChange={(e) => setChave(e.target.value)}
+            />
+          </div>
+
+          <Button className="w-full h-11 bg-blue-700 hover:bg-blue-800" disabled={!pronto} onClick={() => finalizar.mutate()}>
+            <CheckCircle2 size={18} className="mr-2" />
+            {finalizar.isPending ? "Finalizando..." : "Finalizar venda"}
+          </Button>
+
+          {ultima && (
+            <p className="text-sm text-slate-500">
+              Última: <Link className="text-blue-700 underline" href={`/dashboard/vendas/${ultima.id}`}>venda nº {ultima.numero}</Link>
+              {" "}de {formatarMoeda(ultima.total)}
+            </p>
+          )}
         </div>
-
-        <Button className="w-full h-11 bg-emerald-600 hover:bg-emerald-700" disabled={!pronto} onClick={() => finalizar.mutate()}>
-          <CheckCircle2 size={18} className="mr-2" />
-          {finalizar.isPending ? "Finalizando..." : "Finalizar venda"}
-        </Button>
-
-        {ultima && (
-          <p className="text-sm text-slate-500">
-            Última: <Link className="text-blue-700 underline" href={`/dashboard/vendas/${ultima.id}`}>venda nº {ultima.numero}</Link>
-            {" "}de {formatarMoeda(ultima.total)}
-          </p>
-        )}
       </div>
     </div>
     </div>

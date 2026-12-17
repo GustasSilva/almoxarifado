@@ -2,8 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
-import { Bell } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Cookies from "js-cookie";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -28,10 +26,6 @@ const PAGE_TITLES: Record<string, string> = {
   "/dashboard/empresa": "Empresa",
 };
 
-function getInitials(email: string) {
-  return email ? email.split("@")[0].slice(0, 2).toUpperCase() : "U";
-}
-
 /** E-mail gravado no token; no servidor não há cookie, então fica vazio. */
 function emailDoToken() {
   try {
@@ -51,22 +45,11 @@ export function Header() {
   // Subpáginas (ex.: /dashboard/entradas/12) usam o título da página de cima
   const title = PAGE_TITLES[pathname] ?? PAGE_TITLES[pathname.replace(/\/[^/]+$/, "")] ?? "Início";
   const email = useSyncExternalStore(semInscricao, emailDoToken, () => "");
-  const initials = getInitials(email);
 
   return (
-    <header className="h-14 border-b border-slate-200 bg-white flex items-center justify-between px-6 sticky top-0 z-10 shrink-0">
-      <h2 className="font-semibold text-slate-700">{title}</h2>
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="icon" className="text-slate-400 hover:text-slate-600">
-          <Bell size={17} />
-        </Button>
-        <div
-          className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center cursor-default"
-          title={email}
-        >
-          <span className="text-white text-xs font-semibold leading-none">{initials}</span>
-        </div>
-      </div>
+    <header className="flex shrink-0 items-end justify-between gap-4 px-8 pt-6 pb-2">
+      <h1 className="text-[1.75rem] leading-9 font-semibold tracking-tight text-slate-900">{title}</h1>
+      <p className="pb-1 text-sm text-slate-500">{email}</p>
     </header>
   );
 }

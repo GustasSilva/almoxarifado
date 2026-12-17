@@ -126,7 +126,7 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 rounded-lg border bg-white p-4 shadow-xs md:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 rounded-lg bg-white p-5 md:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1 md:col-span-2">
           <Label htmlFor="cliente">Cliente</Label>
           <Input
@@ -194,10 +194,10 @@ export function FormVenda({ venda, onSalvo }: { venda?: Venda; onSalvo: (v: Vend
 
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="text-sm text-slate-600 space-x-4">
-          <span>Subtotal <span className="font-mono">{formatarMoeda(subtotal)}</span></span>
-          {valorDesconto > 0 && !descontoInvalido && <span>Desconto <span className="font-mono">−{formatarMoeda(valorDesconto)}</span></span>}
+          <span>Subtotal <span className="tabular-nums">{formatarMoeda(subtotal)}</span></span>
+          {valorDesconto > 0 && !descontoInvalido && <span>Desconto <span className="tabular-nums">−{formatarMoeda(valorDesconto)}</span></span>}
           <span className="text-lg font-bold text-slate-900">
-            Total <span className="font-mono" data-testid="total-orcamento">
+            Total <span className="tabular-nums" data-testid="total-orcamento">
               {formatarMoeda(subtotal - (descontoInvalido ? 0 : valorDesconto))}
             </span>
           </span>

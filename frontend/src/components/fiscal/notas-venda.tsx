@@ -100,13 +100,13 @@ function CartaoNota({ resumo }: { resumo: NotaFiscalResumo }) {
   const tamanho = texto.trim().length;
 
   return (
-    <div className="rounded-lg border bg-white p-4 shadow-xs text-sm space-y-3" data-testid={`nota-${resumo.id}`}>
+    <div className="rounded-lg bg-white p-5 text-sm space-y-3" data-testid={`nota-${resumo.id}`}>
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold">{titulo}</span>
         {resumo.serie != null && <span className="text-slate-500">série {resumo.serie}</span>}
         <StatusNotaBadge status={resumo.status} />
         <AmbienteBadge ambiente={resumo.ambiente} />
-        <span className="ml-auto font-mono">{formatarMoeda(resumo.valorTotal)}</span>
+        <span className="ml-auto tabular-nums">{formatarMoeda(resumo.valorTotal)}</span>
       </div>
 
       {resumo.status === "PROCESSANDO" && (
@@ -126,8 +126,8 @@ function CartaoNota({ resumo }: { resumo: NotaFiscalResumo }) {
       )}
       {resumo.chave && (
         <div className="text-slate-600">
-          Chave <span className="font-mono text-xs text-slate-800">{formatarChave(resumo.chave)}</span>
-          {nota?.protocolo && <> · protocolo <span className="font-mono text-xs">{nota.protocolo}</span></>}
+          Chave <span className="tabular-nums text-xs text-slate-800">{formatarChave(resumo.chave)}</span>
+          {nota?.protocolo && <> · protocolo <span className="tabular-nums text-xs">{nota.protocolo}</span></>}
         </div>
       )}
       {nota && (
@@ -237,7 +237,7 @@ function CampoTexto({ id, rotulo, valor, onChange, maximo }: {
       <Label htmlFor={id}>{rotulo}</Label>
       <textarea
         id={id} rows={3} maxLength={maximo} value={valor} onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className="w-full rounded-md border border-input bg-white px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
       />
       <p className={`text-xs ${tamanho < 15 ? "text-amber-700" : "text-slate-500"}`}>
         {tamanho < 15 ? `Mínimo de 15 caracteres (faltam ${15 - tamanho}).` : `${tamanho} de ${maximo} caracteres.`}

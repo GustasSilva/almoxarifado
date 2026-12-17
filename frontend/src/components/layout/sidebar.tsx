@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Cookies from "js-cookie";
 import { cn } from "@/lib/utils";
+import { Marca } from "@/components/marca";
 import {
   Building2, ChartNoAxesCombined, ChevronRight, HandCoins, House, LogOut, Package, Receipt,
   ShoppingCart, Truck, Users, Wallet, type LucideIcon,
@@ -51,8 +52,8 @@ const GRUPOS: { nome: string; icon: LucideIcon; itens: Omit<Item, "icon">[] }[] 
 const EMPRESA: Item = { href: "/dashboard/empresa", label: "Empresa", icon: Building2 };
 
 const LINHA = "flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blue-600";
-const PARADO = "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
-const ATIVO = "bg-blue-50 font-medium text-blue-800";
+const PARADO = "text-slate-600 hover:bg-slate-200/60 hover:text-slate-900";
+const ATIVO = "bg-white font-medium text-slate-900 [&_svg]:text-blue-700";
 
 function estaEm(pathname: string, href: string) {
   return pathname === href || (href !== "/dashboard" && pathname.startsWith(href + "/"));
@@ -77,12 +78,10 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col border-r border-slate-200 bg-white">
-      <div className="flex h-14 shrink-0 items-center gap-3 px-6">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-600" aria-hidden>
-          <span className="text-xs font-bold text-white">A</span>
-        </div>
-        <span className="text-sm font-semibold tracking-tight text-slate-900">Almoxarifado</span>
+    <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col">
+      <div className="flex shrink-0 items-center gap-2.5 px-5 pt-6 pb-3">
+        <Marca />
+        <span className="text-lg leading-9 font-semibold tracking-tight text-slate-900">Almoxarifado</span>
       </div>
 
       <nav aria-label="Menu" className="flex-1 overflow-y-auto px-3 py-3">
@@ -90,7 +89,7 @@ export function Sidebar() {
           {DIA_A_DIA.map((item) => <li key={item.href}><LinkMenu item={item} ativo={estaEm(pathname, item.href)} /></li>)}
         </ul>
 
-        <ul className="mt-5 space-y-0.5 border-t border-slate-200 pt-5">
+        <ul className="mt-6 space-y-0.5">
           {GRUPOS.map(({ nome, icon: Icon, itens }) => {
             const estaAberto = aberto === nome;
             return (
@@ -114,7 +113,7 @@ export function Sidebar() {
                     estaAberto ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
                   )}
                 >
-                  <ul className="ml-5 overflow-hidden border-l border-slate-200 pl-2">
+                  <ul className="ml-5 overflow-hidden border-l border-slate-300 pl-2">
                     {itens.map(({ href, label }) => {
                       const ativo = estaEm(pathname, href);
                       return (
@@ -136,7 +135,7 @@ export function Sidebar() {
         </ul>
       </nav>
 
-      <div className="space-y-0.5 border-t border-slate-200 p-3">
+      <div className="space-y-0.5 px-3 pt-3 pb-5">
         <LinkMenu item={EMPRESA} ativo={estaEm(pathname, EMPRESA.href)} />
         <button type="button" onClick={logout} className={cn(LINHA, PARADO)}>
           <LogOut size={17} className="shrink-0" aria-hidden />
