@@ -26,6 +26,9 @@ const SITUACOES = [
   ["", "Todas"],
 ] as const;
 
+/** "Venda nº 12, parcela 2/3": a conta dita por extenso. */
+const nomeConta = (t: Titulo) => t.descricao + (rotuloParcela(t) && `, parcela ${rotuloParcela(t)}`);
+
 const hoje = () => new Date().toLocaleDateString("sv-SE");
 
 export default function ContasPage() {
@@ -43,7 +46,7 @@ function Contas() {
   const [situacao, setSituacao] = useState<string>(params.get("situacao") ?? "ABERTOS");
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(0);
-  const [aberto, setAberto] = useState<Titulo | null>(null);
+  const [aberto, setAberto] = useState<{ titulo: Titulo; pagando: boolean } | null>(null);
   const [nova, setNova] = useState(false);
 
   const { data, isLoading } = useQuery<Page<Titulo>>({
@@ -73,7 +76,7 @@ function Contas() {
             </button>
           ))}
         </div>
-        <Button className="bg-blue-700 hover:bg-blue-800" onClick={() => setNova(true)}>
+        <Button variant="outline" onClick={() => setNova(true)}>
           <Plus size={16} className="mr-2" />Nova conta {receber ? "a receber" : "a pagar"}
         </Button>
       </div>
@@ -113,15 +116,16 @@ function Contas() {
               <TableHead className="text-right">Valor</TableHead>
               <TableHead className="text-right">Saldo</TableHead>
               <TableHead>Situação</TableHead>
+              <TableHead />
             </TableRow>
           </TableHeader>
           <TableBody>
-            {isLoading && <TableRow><TableCell colSpan={6} className="text-center py-8 text-slate-400">Carregando...</TableCell></TableRow>}
+            {isLoading && <TableRow><TableCell colSpan={7} className="text-center py-8 text-slate-400">Carregando...</TableCell></TableRow>}
             {data?.content.length === 0 && (
-              <TableRow><TableCell colSpan={6} className="text-center py-8 text-slate-400">Nenhuma conta nesta situação.</TableCell></TableRow>
+              <TableRow><TableCell colSpan={7} className="text-center py-8 text-slate-400">Nenhuma conta nesta situação.</TableCell></TableRow>
             )}
             {data?.content.map((t) => (
-              <TableRow key={t.id} className="cursor-pointer" onClick={() => setAberto(t)}>
+              <TableRow key={t.id} className="cursor-pointer" onClick={() => setAberto({ titulo: t, pagando: false })}>
                 <TableCell className="font-mono text-sm">{formatarData(t.vencimento)}</TableCell>
                 <TableCell className="whitespace-normal">
                   {t.descricao}
@@ -132,6 +136,17 @@ function Contas() {
                 <TableCell className="text-right font-mono">{formatarMoeda(t.valor)}</TableCell>
                 <TableCell className="text-right font-mono">{formatarMoeda(t.saldo)}</TableCell>
                 <TableCell><StatusTituloBadge titulo={t} /></TableCell>
+                <TableCell className="text-right">
+                  {t.status === "ABERTO" && (
+                    <Button
+                      variant="outline" size="sm" className="text-blue-700 hover:text-blue-800"
+                      aria-label={`${receber ? "Receber" : "Pagar"} ${nomeConta(t)}`}
+                      onClick={(e) => { e.stopPropagation(); setAberto({ titulo: t, pagando: true }); }}
+                    >
+                      {receber ? "Receber" : "Pagar"}
+                    </Button>
+                  )}
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -146,8 +161,15 @@ function Contas() {
         </div>
       )}
 
-      {aberto && <DetalheTitulo key={aberto.id} inicial={aberto} onFechar={() => setAberto(null)} />}
-      {nova && <FormTitulo tipo={tipo} onFechar={() => setNova(false)} />}
+      {aberto && (
+        <DetalheTitulo key={aberto.titulo.id} inicial={aberto.titulo} pagandoInicial={aberto.pagando} onFechar={() => setAberto(null)} />
+      )}
+      {nova && (
+        <FormTitulo
+          tipo={tipo} onFechar={() => setNova(false)}
+          onPagar={(titulo) => { setNova(false); setAberto({ titulo, pagando: true }); }}
+        />
+      )}
     </div>
   );
 }
@@ -171,11 +193,11 @@ function useAtualizarContas() {
 }
 
 /** A conta com os pagamentos: pagar, estornar, cancelar ou mudar o vencimento. */
-function DetalheTitulo({ inicial, onFechar }: { inicial: Titulo; onFechar: () => void }) {
+function DetalheTitulo({ inicial, pagandoInicial, onFechar }: { inicial: Titulo; pagandoInicial: boolean; onFechar: () => void }) {
   const atualizar = useAtualizarContas();
   const { data: caixa } = useCaixaAtual();
   const [titulo, setTitulo] = useState(inicial);
-  const [pagando, setPagando] = useState(false);
+  const [pagando, setPagando] = useState(pagandoInicial);
   const [data, setData] = useState(hoje());
   const [valor, setValor] = useState(paraCampo(inicial.saldo, "preco"));
   const [juros, setJuros] = useState("");
@@ -357,7 +379,7 @@ function DetalheTitulo({ inicial, onFechar }: { inicial: Titulo; onFechar: () =>
 }
 
 /** Conta lançada à mão: aluguel, DAS, energia, ou um valor a receber fora das vendas. */
-function FormTitulo({ tipo, onFechar }: { tipo: TipoTitulo; onFechar: () => void }) {
+function FormTitulo({ tipo, onFechar, onPagar }: { tipo: TipoTitulo; onFechar: () => void; onPagar: (t: Titulo) => void }) {
   const atualizar = useAtualizarContas();
   const [descricao, setDescricao] = useState("");
   const [documento, setDocumento] = useState("");
@@ -377,6 +399,20 @@ function FormTitulo({ tipo, onFechar }: { tipo: TipoTitulo; onFechar: () => void
     enabled: !receber,
   });
 
+  const opcoes = receber
+    ? (clientes?.content ?? []).filter((c) => c.ativo).map((c) => [c.id, c.nome] as const)
+    : (fornecedores?.content ?? []).filter((f) => f.ativo !== false).map((f) => [f.id, f.razaoSocial] as const);
+  const nomePessoa = opcoes.find(([id]) => String(id) === pessoa)?.[1];
+
+  // Quem já deve não precisa de conta nova: o pagamento é dado na conta que existe
+  const { data: emAberto } = useQuery<Titulo[]>({
+    queryKey: ["titulos", "da-pessoa", tipo, pessoa],
+    queryFn: () => api.get<Page<Titulo>>("/api/titulos", {
+      params: { tipo, situacao: "ABERTOS", busca: nomePessoa, size: 100 },
+    }).then((r) => r.data.content.filter((t) => String(receber ? t.clienteId : t.fornecedorId) === pessoa)),
+    enabled: !!nomePessoa,
+  });
+
   const criar = useMutation({
     mutationFn: () => api.post("/api/titulos", {
       tipo, descricao: descricao.trim(), documento: documento.trim() || null, vencimento, valor: numero(valor),
@@ -392,9 +428,41 @@ function FormTitulo({ tipo, onFechar }: { tipo: TipoTitulo; onFechar: () => void
   });
 
   const valido = descricao.trim() !== "" && !!vencimento && Number.isFinite(numero(valor)) && numero(valor) > 0;
-  const opcoes = receber
-    ? (clientes?.content ?? []).filter((c) => c.ativo).map((c) => [c.id, c.nome] as const)
-    : (fornecedores?.content ?? []).filter((f) => f.ativo !== false).map((f) => [f.id, f.razaoSocial] as const);
+
+  const campoPessoa = (
+    <div className="space-y-1 col-span-2">
+      <Label htmlFor="pessoa-conta">{receber ? "Cliente" : "Fornecedor"} (opcional)</Label>
+      <select id="pessoa-conta" className="w-full border rounded-md px-3 py-2 text-sm bg-white" value={pessoa}
+              onChange={(e) => setPessoa(e.target.value)}>
+        <option value="">—</option>
+        {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
+      </select>
+      {emAberto && emAberto.length > 0 && (
+        <div role="status" className="mt-2 rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+          <p className="font-medium">
+            {nomePessoa} já tem {emAberto.length === 1 ? "uma conta" : `${emAberto.length} contas`} em aberto.
+          </p>
+          <p>Se {receber ? "o cliente veio pagar" : "é para pagar uma delas"}, não lance outra: {receber ? "receba" : "pague"} por aqui.</p>
+          <ul className="mt-2 max-h-40 space-y-1 overflow-y-auto">
+            {emAberto.map((t) => (
+              <li key={t.id} className="flex items-center justify-between gap-3">
+                <span>
+                  {nomeConta(t)}: {formatarMoeda(t.saldo)},
+                  {" "}{t.vencido ? "venceu" : "vence"} em {formatarData(t.vencimento)}
+                </span>
+                <Button
+                  type="button" variant="outline" size="sm" className="text-blue-700 hover:text-blue-800"
+                  aria-label={`${receber ? "Receber" : "Pagar"} ${nomeConta(t)}`} onClick={() => onPagar(t)}
+                >
+                  {receber ? "Receber" : "Pagar"}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <Dialog open onOpenChange={(a) => !a && onFechar()}>
@@ -402,23 +470,17 @@ function FormTitulo({ tipo, onFechar }: { tipo: TipoTitulo; onFechar: () => void
         <DialogHeader>
           <DialogTitle>Nova conta {receber ? "a receber" : "a pagar"}</DialogTitle>
           <DialogDescription>
-            {receber ? "As vendas a prazo já geram as parcelas sozinhas." : "As notas de compra lançadas já geram as duplicatas sozinhas."}
+            {receber ? "Só para valores de fora das vendas. A venda a prazo já gera as parcelas sozinha." : "As notas de compra lançadas já geram as duplicatas sozinhas."}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
+          {receber && campoPessoa}
           <div className="space-y-1 col-span-2">
             <Label htmlFor="desc-conta">Descrição</Label>
             <Input id="desc-conta" maxLength={200} placeholder={receber ? "" : "Aluguel, DAS do MEI, energia..."}
                    value={descricao} onChange={(e) => setDescricao(e.target.value)} />
           </div>
-          <div className="space-y-1 col-span-2">
-            <Label htmlFor="pessoa-conta">{receber ? "Cliente" : "Fornecedor"} (opcional)</Label>
-            <select id="pessoa-conta" className="w-full border rounded-md px-3 py-2 text-sm bg-white" value={pessoa}
-                    onChange={(e) => setPessoa(e.target.value)}>
-              <option value="">—</option>
-              {opcoes.map(([id, nome]) => <option key={id} value={id}>{nome}</option>)}
-            </select>
-          </div>
+          {!receber && campoPessoa}
           <div className="space-y-1">
             <Label htmlFor="venc-conta">Vencimento</Label>
             <Input id="venc-conta" type="date" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />

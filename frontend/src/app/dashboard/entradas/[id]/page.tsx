@@ -102,7 +102,9 @@ export default function ConferenciaPage() {
     setEscolhas((e) => ({ ...e, [item.id]: { ...escolha(item), fator } }));
   }
 
-  const faltando = nota?.itens.filter((i) => !escolha(i).produtoId || numero(escolha(i).fator) <= 0).length ?? 0;
+  const semProduto = nota?.itens.filter((i) => !escolha(i).produtoId) ?? [];
+  const semFator = nota?.itens.filter((i) => escolha(i).produtoId && numero(escolha(i).fator) <= 0) ?? [];
+  const faltando = semProduto.length + semFator.length;
 
   const lancar = useMutation({
     mutationFn: () => api.post<NotaEntrada>(`/api/notas-entrada/${id}/lancar`, {
@@ -227,10 +229,34 @@ export default function ConferenciaPage() {
       </div>
 
       {pendente && (
-        <p className="text-sm text-slate-500">
-          Ligue cada item a um produto da loja e confira o fator: quantas unidades do produto vêm em uma unidade do
-          fornecedor (caixa com 100 = 100). Na próxima nota deste fornecedor, os itens já vêm ligados.
-        </p>
+        <div className={`rounded-lg border p-4 text-sm space-y-2 ${faltando > 0 ? "border-amber-300 bg-amber-50 text-amber-900" : "border-blue-200 bg-blue-50 text-blue-900"}`}>
+          <p className="font-medium">Esta nota ainda não entrou no estoque.</p>
+          {semProduto.length > 0 && (
+            <div>
+              <p>Falta ligar a um produto da loja:</p>
+              <ul className="list-disc pl-5">
+                {semProduto.map((i) => (
+                  <li key={i.id}>
+                    <button type="button" className="text-left underline underline-offset-2 hover:no-underline"
+                            onClick={() => document.getElementById(`produto-item-${i.numero}`)?.focus()}>
+                      {i.descricao}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {semFator.length > 0 && (
+            <p>Falta o fator {semFator.length === 1 ? "do item" : "dos itens"} {semFator.map((i) => i.numero).join(", ")}.</p>
+          )}
+          <p>
+            {semProduto.length > 0
+              ? "Escolha o produto na lista; se a loja ainda não tem, cadastre. "
+              : "Confira os itens e clique em Lançar no estoque, no fim da página. "}
+            O fator é quantas unidades da loja vêm em uma do fornecedor: caixa com 100 tem fator 100.
+          </p>
+          {Object.keys(escolhas).length > 0 && <p>O que você ligou aqui só fica guardado depois de lançar.</p>}
+        </div>
       )}
 
       <datalist id="lista-produtos">
@@ -257,7 +283,7 @@ export default function ConferenciaPage() {
               const fator = numero(e.fator);
               const qtdEstoque = item.quantidade * fator;
               return (
-                <TableRow key={item.id} data-item={item.numero}>
+                <TableRow key={item.id} data-item={item.numero} className={pendente && !e.produtoId ? "bg-amber-50/60 hover:bg-amber-50" : ""}>
                   <TableCell className="text-slate-400">{item.numero}</TableCell>
                   <TableCell className="max-w-72 whitespace-normal">
                     <p className="font-medium text-sm">{item.descricao}</p>
@@ -270,9 +296,10 @@ export default function ConferenciaPage() {
                   </TableCell>
                   <TableCell className="text-right">{formatarMoeda(item.custoTotal)}</TableCell>
                   <TableCell className="whitespace-normal">
-                    {pendente ? (
+                    {pendente && (
                       <div className="flex gap-1">
                         <Input
+                          id={`produto-item-${item.numero}`}
                           list="lista-produtos"
                           aria-label={`Produto do item ${item.numero}`}
                           placeholder="Digite código ou nome..."
@@ -281,12 +308,16 @@ export default function ConferenciaPage() {
                           onChange={(ev) => escolherPorTexto(item, ev.target.value)}
                           className={e.produtoId ? "" : "border-amber-400"}
                         />
-                        <Button type="button" size="icon" variant="outline" title="Cadastrar produto com os dados do item"
+                        <Button type="button" size="lg" variant="outline" title="Cadastrar produto com os dados do item"
                                 aria-label={`Novo produto para o item ${item.numero}`} onClick={() => abrirNovo(item)}>
-                          <Plus size={14} />
+                          <Plus size={14} />{!e.produtoId && "Novo produto"}
                         </Button>
                       </div>
-                    ) : (
+                    )}
+                    {pendente && !e.produtoId && texto(item).trim() !== "" && (
+                      <p className="mt-1 text-xs text-amber-800">Ainda não ligado: escolha uma opção da lista.</p>
+                    )}
+                    {!pendente && (
                       <span className="text-sm">{item.produto ? rotulo(item.produto) : "-"}</span>
                     )}
                   </TableCell>
@@ -321,7 +352,11 @@ export default function ConferenciaPage() {
 
       {pendente && (
         <div className="flex items-center justify-end gap-4">
-          {faltando > 0 && <p className="text-sm text-amber-700">Falta ligar {faltando} item(ns).</p>}
+          {faltando > 0 && (
+            <p className="text-sm text-amber-800">
+              {faltando === 1 ? "Falta completar 1 item" : `Falta completar ${faltando} itens`} de {nota.itens.length} para poder lançar.
+            </p>
+          )}
           <Button onClick={() => lancar.mutate()} disabled={faltando > 0 || lancar.isPending} className="bg-blue-700 hover:bg-blue-800">
             <PackageCheck size={16} className="mr-2" /> {lancar.isPending ? "Lançando..." : "Lançar no estoque"}
           </Button>

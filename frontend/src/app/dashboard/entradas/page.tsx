@@ -121,7 +121,7 @@ export default function EntradasPage() {
                 <TableCell><StatusNota status={n.status} /></TableCell>
                 <TableCell className="text-right">
                   <Link href={`/dashboard/entradas/${n.id}`} className="text-sm text-blue-700 hover:underline">
-                    {n.status === "PENDENTE" ? "Conferir" : "Ver"}
+                    {n.status === "PENDENTE" ? "Conferir e lançar" : "Ver"}
                   </Link>
                 </TableCell>
               </TableRow>
